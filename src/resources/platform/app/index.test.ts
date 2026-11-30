@@ -257,6 +257,13 @@ describe('isTeamOwned', () => {
     expect(isTeamOwned(app)).toBe(false)
   })
 
+  it('returns false when app.team is missing', () => {
+    const app = {
+      owner: {email: 'someone@example.com', id: 'owner-id'},
+    } as App
+    expect(isTeamOwned(app)).toBe(false)
+  })
+
   it('exposed on appExtensions.factory', () => {
     const update = vi.fn()
     const ctx = ctxWithAppUpdate(update)
