@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.4](https://github.com/heroku/heroku-sdk/compare/sdk-v0.15.3...sdk-v0.15.4) (2026-11-30)
+
+
+### Features
+
+* **platform:** add pipeline coupling removal by app ([#215](https://github.com/heroku/heroku-sdk/issues/215)) ([101d21f](https://github.com/heroku/heroku-sdk/commit/101d21f97179a16bce018a93f1add6487fbd9493))
+
 ## [0.15.3](https://github.com/heroku/heroku-sdk/compare/sdk-v0.15.2...sdk-v0.15.3) (2026-11-25)
 
 
