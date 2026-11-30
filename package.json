@@ -1,6 +1,6 @@
 {
   "name": "@heroku/sdk",
-  "version": "0.15.3",
+  "version": "0.15.4",
   "description": "Heroku SDK",
   "author": "Heroku",
   "type": "module",
