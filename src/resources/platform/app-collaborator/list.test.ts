@@ -88,13 +88,9 @@ describe('list', () => {
     expect(result).toEqual([
       {id: 'collaborator-2', user: {email: 'member@example.com'}},
       {
-        created_at: '2024-01-01T00:00:00Z',
-        email: 'admin@example.com',
-        federated: false,
-        id: 'admin-member-id',
         permissions,
         role: 'admin',
-        updated_at: '2024-01-01T00:00:00Z',
+        teamMember: member('admin@example.com', 'admin', {id: 'admin-member-id'}),
         user: {email: 'admin@example.com'},
       },
     ])

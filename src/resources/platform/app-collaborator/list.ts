@@ -10,9 +10,10 @@ import {getOwner, isTeamOwned} from '../app/index.js'
 
 const FORBIDDEN_STATUS_CODE = 403
 
-export type AdminCollaborator = Omit<TeamMember, 'role' | 'user'> & {
+export type AdminCollaborator = {
   permissions: TeamAppPermission[],
   role: 'admin',
+  teamMember: TeamMember,
   user: {email: string},
 }
 
@@ -58,9 +59,9 @@ export async function list(
     const admins: AdminCollaborator[] = members
       .filter(member => member.role === 'admin')
       .map(admin => ({
-        ...admin,
         permissions,
         role: 'admin',
+        teamMember: admin,
         user: {email: admin.email},
       }))
 
