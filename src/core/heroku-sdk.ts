@@ -72,7 +72,6 @@ function partitionByService(extensions: readonly ResourceExtension[]): Map<Servi
  */
 function pickCustomHostOptions(options: HerokuApiClientOptions): HerokuApiClientOptions {
   return {
-    ...(options.debug !== undefined && {debug: options.debug}),
     ...(options.signal !== undefined && {signal: options.signal}),
     ...(options.timeout !== undefined && {timeout: options.timeout}),
     ...(options.userAgent !== undefined && {userAgent: options.userAgent}),
