@@ -100,6 +100,19 @@ describe('add', () => {
     expect(result).toBe(created)
   })
 
+  it('does not look up the app when one is supplied', async () => {
+    const created = {id: 'collaborator-1'}
+    const appInfo = vi.fn()
+    const createCollaborator = vi.fn().mockResolvedValue(created)
+    const ctx = buildCtx({appInfo, createCollaborator})
+
+    const result = await add(ctx, 'personal-app', 'member@example.com', {app: personalApp()})
+
+    expect(appInfo).not.toHaveBeenCalled()
+    expect(createCollaborator).toHaveBeenCalledExactlyOnceWith('personal-app', {user: 'member@example.com'})
+    expect(result).toBe(created)
+  })
+
   it('throws if signal is aborted', async () => {
     const ctx = buildCtx({})
     const controller = new AbortController()

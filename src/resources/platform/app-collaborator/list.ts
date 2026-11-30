@@ -35,7 +35,11 @@ export async function list(
   signal?.throwIfAborted()
 
   const platform = withSignal(ctx.platform, signal)
-  const app = await platform.app.info(appIdentity)
+
+  let {app} = options
+  if (!app) {
+    app = await platform.app.info(appIdentity)
+  }
 
   const collaborators = await platform.collaborator.list(appIdentity)
 

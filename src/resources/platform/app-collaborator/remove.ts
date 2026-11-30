@@ -19,7 +19,11 @@ export async function remove(
   signal?.throwIfAborted()
 
   const platform = withSignal(ctx.platform, signal)
-  const app = await platform.app.info(appIdentity)
+
+  let {app} = options
+  if (!app) {
+    app = await platform.app.info(appIdentity)
+  }
 
   if (isTeamOwned(app)) {
     return platform.teamAppCollaborator.delete(appIdentity, email)

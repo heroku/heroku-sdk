@@ -105,6 +105,19 @@ describe('list', () => {
     await expect(list(ctx, 'team-app')).rejects.toBe(error)
   })
 
+  it('does not look up the app when one is supplied', async () => {
+    const collaborators = [{id: 'collaborator-1', user: {email: 'member@example.com'}}]
+    const appInfo = vi.fn()
+    const listCollaborators = vi.fn().mockResolvedValue(collaborators)
+    const ctx = buildCtx({appInfo, listCollaborators})
+
+    const result = await list(ctx, 'personal-app', {app: personalApp()})
+
+    expect(appInfo).not.toHaveBeenCalled()
+    expect(listCollaborators).toHaveBeenCalledExactlyOnceWith('personal-app')
+    expect(result).toBe(collaborators)
+  })
+
   it('throws if signal is aborted', async () => {
     const ctx = buildCtx({})
     const controller = new AbortController()
