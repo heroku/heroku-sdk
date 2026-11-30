@@ -18,6 +18,10 @@ export {remove} from './remove.js'
 export {NotATeamAppError, update} from './update.js'
 
 export type AppCollaboratorOptions = {
+  /**
+   * The app object for `appIdentity`, if the caller already has it, to
+   * skip the `app.info` lookup. Must be the same app named by `appIdentity`.
+   */
   app?: App
   signal?: AbortSignal
 }

@@ -24,10 +24,7 @@ export async function add(
 
   const platform = withSignal(ctx.platform, signal)
 
-  let {app} = options
-  if (!app) {
-    app = await platform.app.info(appIdentity)
-  }
+  const app = options.app ?? await platform.app.info(appIdentity)
 
   if (isTeamOwned(app)) {
     if (permissions) {
