@@ -5,6 +5,7 @@ export {
   type AddCollaboratorOptions,
   type AdminCollaborator,
   appCollaboratorExtensions,
+  type AppCollaboratorOptions,
   type BeforeRemove,
   normalizePermissions,
   NotATeamAppError,
