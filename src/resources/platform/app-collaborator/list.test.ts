@@ -1,3 +1,4 @@
+/* eslint-disable camelcase */
 import type {App, TeamAppPermission, TeamMember} from '@heroku/types/3.sdk'
 
 import {HerokuApiError} from '@heroku/heroku-fetch'
@@ -35,8 +36,16 @@ function teamApp(): App {
   return {owner: {email: 'my-team@herokumanager.com', id: 'team-owner-id'}, team: {name: 'my-team'}} as App
 }
 
-function member(email: string, role: TeamMember['role']): TeamMember {
-  return {email, role} as TeamMember
+function member(email: string, role: TeamMember['role'], partial: Partial<TeamMember> = {}): TeamMember {
+  return {
+    created_at: '2024-01-01T00:00:00Z',
+    email,
+    federated: false,
+    id: 'member-id',
+    role,
+    updated_at: '2024-01-01T00:00:00Z',
+    ...partial,
+  } as TeamMember
 }
 
 describe('list', () => {
@@ -67,7 +76,10 @@ describe('list', () => {
     const ctx = buildCtx({
       appInfo: vi.fn().mockResolvedValue(teamApp()),
       listCollaborators: vi.fn().mockResolvedValue(collaborators),
-      listTeamMembers: vi.fn().mockResolvedValue([member('admin@example.com', 'admin'), member('member@example.com', 'member')]),
+      listTeamMembers: vi.fn().mockResolvedValue([
+        member('admin@example.com', 'admin', {id: 'admin-member-id'}),
+        member('member@example.com', 'member'),
+      ]),
       listTeamPermissions: vi.fn().mockResolvedValue(permissions),
     })
 
@@ -75,7 +87,16 @@ describe('list', () => {
 
     expect(result).toEqual([
       {id: 'collaborator-2', user: {email: 'member@example.com'}},
-      {permissions, role: 'admin', user: {email: 'admin@example.com'}},
+      {
+        created_at: '2024-01-01T00:00:00Z',
+        email: 'admin@example.com',
+        federated: false,
+        id: 'admin-member-id',
+        permissions,
+        role: 'admin',
+        updated_at: '2024-01-01T00:00:00Z',
+        user: {email: 'admin@example.com'},
+      },
     ])
   })
 

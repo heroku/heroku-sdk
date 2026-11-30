@@ -1,4 +1,4 @@
-import type {Collaborator, TeamAppPermission} from '@heroku/types/3.sdk'
+import type {Collaborator, TeamAppPermission, TeamMember} from '@heroku/types/3.sdk'
 
 import {HerokuApiError} from '@heroku/heroku-fetch'
 
@@ -10,7 +10,7 @@ import {getOwner, isTeamOwned} from '../app/index.js'
 
 const FORBIDDEN_STATUS_CODE = 403
 
-export type AdminCollaborator = {
+export type AdminCollaborator = Omit<TeamMember, 'role' | 'user'> & {
   permissions: TeamAppPermission[],
   role: 'admin',
   user: {email: string},
@@ -58,6 +58,7 @@ export async function list(
     const admins: AdminCollaborator[] = members
       .filter(member => member.role === 'admin')
       .map(admin => ({
+        ...admin,
         permissions,
         role: 'admin',
         user: {email: admin.email},
