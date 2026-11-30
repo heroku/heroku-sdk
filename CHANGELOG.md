@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.16.0](https://github.com/heroku/heroku-sdk/compare/sdk-v0.15.4...sdk-v0.16.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* heroku-fetch 0.5.0 changes defaults and removes options:
+    * `platform` and `repositoriesApi` now honor HEROKU_PLATFORM_HOST, then HEROKU_API_URL, and creating them throws if the value isn't the origin of a Heroku or loopback host. With neither set, they still use https://api.heroku.com, and an explicit `baseUrl` still wins.
+    * a `timeout` outside 1 to 2147483647 ms, including `0`, now throws where it is set; `0` used to mean 30s. Pass `false` for no timeout, or omit it for the default.
+    * the HEROKU_EXEC_URL environment variable must now be the origin of a Heroku or loopback host, or exec calls throw before sending the API key.
+    * a `custom` client created without `token` or `twoFactor` no longer reads HEROKU_API_KEY or uses the default 2FA prompt.
+    * the `debug` client option is removed. Set DEBUG=heroku:fetch:request to log request headers.
+    * RequestOptions.stream is removed. Call stream() to read a response body incrementally.
+
+### Features
+
+* accept a pre-fetched app in app-collaborator extensions ([#220](https://github.com/heroku/heroku-sdk/issues/220)) ([db64666](https://github.com/heroku/heroku-sdk/commit/db64666e7d01061ae963ae3bbdcd80c4905619af))
+
+
+### Bug Fixes
+
+* validate the HEROKU_EXEC_URL host before sending the API key ([cfa9833](https://github.com/heroku/heroku-sdk/commit/cfa98339db4f595134537cff158bc82705f2b00d))
+
 ## [0.15.4](https://github.com/heroku/heroku-sdk/compare/sdk-v0.15.3...sdk-v0.15.4) (2026-11-30)
 
 
