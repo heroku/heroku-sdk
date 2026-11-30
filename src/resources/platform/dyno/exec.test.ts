@@ -338,16 +338,46 @@ describe('exchangeExecCredentials', () => {
   })
 
   it('honors the HEROKU_EXEC_URL host override from the environment', async () => {
-    process.env.HEROKU_EXEC_URL = 'https://exec.internal.test/'
+    process.env.HEROKU_EXEC_URL = 'https://exec-manager.staging.herokudev.com/'
     const put = vi.fn().mockResolvedValue(jsonResponse(creds))
     mockClient({put})
 
     await exchangeExecCredentials('app-1', {apiKey: 'key-123', dyno: 'web.1', publicKey: 'ssh-rsa PUBKEY'})
 
     expect(HerokuApiClient).toHaveBeenCalledWith({
-      baseUrl: 'https://exec.internal.test', service: 'custom',
+      baseUrl: 'https://exec-manager.staging.herokudev.com', service: 'custom',
     })
     expect(put).toHaveBeenCalledWith('/api/v2/web.1', expect.anything(), expect.anything())
+  })
+
+  it('allows a plain http:// HEROKU_EXEC_URL on localhost', async () => {
+    process.env.HEROKU_EXEC_URL = 'http://localhost:5000/'
+    const put = vi.fn().mockResolvedValue(jsonResponse(creds))
+    mockClient({put})
+
+    await exchangeExecCredentials('app-1', {apiKey: 'key-123', dyno: 'web.1', publicKey: 'ssh-rsa PUBKEY'})
+
+    expect(HerokuApiClient).toHaveBeenCalledWith({
+      baseUrl: 'http://localhost:5000', service: 'custom',
+    })
+  })
+
+  it.each([
+    ['a non-Heroku host', 'https://exec.attacker.example/', 'HEROKU_EXEC_URL must use a heroku.com, herokai.com, herokuspace.com, or herokudev.com host'],
+    ['a lookalike host', 'https://exec-manager.heroku.com.attacker.example/', 'HEROKU_EXEC_URL must use a heroku.com, herokai.com, herokuspace.com, or herokudev.com host'],
+    ['plain http:// to a remote host', 'http://exec-manager.heroku.com/', 'HEROKU_EXEC_URL must use https:// unless it points at localhost'],
+    ['an unparseable value', 'exec-manager.heroku.com', 'HEROKU_EXEC_URL must be a valid URL'],
+  ])('rejects %s in HEROKU_EXEC_URL before sending the API key', async (_label, value, message) => {
+    process.env.HEROKU_EXEC_URL = value
+    const put = vi.fn()
+    mockClient({put})
+
+    const exchange = exchangeExecCredentials('app-1', {apiKey: 'key-123', dyno: 'web.1', publicKey: 'ssh-rsa PUBKEY'})
+
+    await expect(exchange).rejects.toThrow(message)
+    await expect(exchange).rejects.not.toThrow(value)
+    expect(HerokuApiClient).not.toHaveBeenCalled()
+    expect(put).not.toHaveBeenCalled()
   })
 
   it('forwards extra headers, encodes the dyno, and threads the signal', async () => {

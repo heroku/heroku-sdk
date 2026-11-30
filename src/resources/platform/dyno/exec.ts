@@ -20,6 +20,8 @@ const EXEC_FEATURE = 'runtime-heroku-exec'
 
 /** Default exec-manager host used when no override is configured. */
 const DEFAULT_EXEC_HOST = 'https://exec-manager.heroku.com/'
+const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', '[::1]', 'localhost'])
+const HEROKU_DOMAINS = ['heroku.com', 'herokai.com', 'herokuspace.com', 'herokudev.com']
 
 /** Exec-manager API prefixes. v1 is the legacy add-on path; v2 is current. */
 const EXEC_API_PATH_LEGACY = '/api/v1'
@@ -207,8 +209,10 @@ export type ExchangeExecCredentialsOptions = {
  * Issues `PUT {execHost}{apiPath}/{dyno}` with `{client_key}` and Basic
  * auth (`app:apiKey`, or the credentials embedded in `HEROKU_EXEC_URL`)
  * via a bare `HerokuApiClient` — the exec-manager is a custom host with
- * no routes entry and no bearer token (the empty `token` lets the Basic
- * `Authorization` header survive). The caller feeds the returned info,
+ * no routes entry and no bearer token, so the Basic `Authorization`
+ * header is sent as is. A `HEROKU_EXEC_URL` environment override must
+ * point at a Heroku or loopback host, else this throws before sending
+ * the API key. The caller feeds the returned info,
  * plus the private key it holds, to its own SSH transport; the SDK does
  * not open the connection.
  *
@@ -317,12 +321,42 @@ function resolveExecEndpoint(
     }
   }
 
-  const url = new URL(readEnv('HEROKU_EXEC_URL') ?? DEFAULT_EXEC_HOST)
+  const url = envExecUrl()
   return {
     apiPath: EXEC_API_PATH_CURRENT,
     authorization: basicAuthorization(appIdentity, apiKey),
     baseUrl: `${url.protocol}//${url.host}`,
   }
+}
+
+/**
+ * The exec-manager URL from the `HEROKU_EXEC_URL` environment variable, else
+ * the default. The request carries the user's API key as Basic auth, so the
+ * host must be a Heroku or loopback host, and plain `http://` is allowed only
+ * for loopback. Errors name the variable but never echo its value.
+ */
+function envExecUrl(): URL {
+  const value = readEnv('HEROKU_EXEC_URL')?.trim()
+  if (!value) return new URL(DEFAULT_EXEC_HOST)
+
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw new Error('HEROKU_EXEC_URL must be a valid URL')
+  }
+
+  const loopback = LOOPBACK_HOSTNAMES.has(url.hostname)
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) {
+    throw new Error('HEROKU_EXEC_URL must use https:// unless it points at localhost')
+  }
+
+  const herokuHost = HEROKU_DOMAINS.some(domain => url.hostname === domain || url.hostname.endsWith(`.${domain}`))
+  if (!herokuHost && !loopback) {
+    throw new Error('HEROKU_EXEC_URL must use a heroku.com, herokai.com, herokuspace.com, or herokudev.com host')
+  }
+
+  return url
 }
 
 function newExecClient(
