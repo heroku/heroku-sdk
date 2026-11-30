@@ -19,7 +19,19 @@ import {waitForInfo, type WaitForInfoOptions} from './wait-for-info.js'
 const EXEC_FEATURE = 'runtime-heroku-exec'
 
 /** Default exec-manager host used when no override is configured. */
-const DEFAULT_EXEC_HOST = 'https://exec-manager.heroku.com/'
+const DEFAULT_EXEC_HOST = 'https://exec-manager.heroku.com'
+
+/**
+ * Hostnames a `HEROKU_EXEC_URL` override may use over plain `http://`. The
+ * same loopback hosts heroku-fetch accepts in its host variables.
+ */
+const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', '[::1]', 'localhost'])
+
+/**
+ * Domains (and their subdomains) a `HEROKU_EXEC_URL` override may point at.
+ * The same list heroku-fetch accepts in its host variables.
+ */
+const HEROKU_DOMAINS = ['heroku.com', 'herokai.com', 'herokuspace.com', 'herokudev.com']
 
 /** Exec-manager API prefixes. v1 is the legacy add-on path; v2 is current. */
 const EXEC_API_PATH_LEGACY = '/api/v1'
@@ -207,10 +219,12 @@ export type ExchangeExecCredentialsOptions = {
  * Issues `PUT {execHost}{apiPath}/{dyno}` with `{client_key}` and Basic
  * auth (`app:apiKey`, or the credentials embedded in `HEROKU_EXEC_URL`)
  * via a bare `HerokuApiClient` — the exec-manager is a custom host with
- * no routes entry and no bearer token (the empty `token` lets the Basic
- * `Authorization` header survive). The caller feeds the returned info,
- * plus the private key it holds, to its own SSH transport; the SDK does
- * not open the connection.
+ * no routes entry and no bearer token, so the Basic `Authorization`
+ * header is sent as is. A `HEROKU_EXEC_URL` environment override must
+ * be the origin of a Heroku or loopback host, else this throws before
+ * sending the API key. The caller feeds the returned info, plus the
+ * private key it holds, to its own SSH transport; the SDK does not open
+ * the connection.
  *
  * @param ctx - Internal: supplied by the SDK's dyno extension to thread the
  * resolved client identity and cancellation signal into the custom-host
@@ -317,12 +331,58 @@ function resolveExecEndpoint(
     }
   }
 
-  const url = new URL(readEnv('HEROKU_EXEC_URL') ?? DEFAULT_EXEC_HOST)
   return {
     apiPath: EXEC_API_PATH_CURRENT,
     authorization: basicAuthorization(appIdentity, apiKey),
-    baseUrl: `${url.protocol}//${url.host}`,
+    baseUrl: envExecOrigin(),
   }
+}
+
+/**
+ * The exec-manager origin from the `HEROKU_EXEC_URL` environment variable,
+ * else the default. The request carries the user's API key as Basic auth, so
+ * the value is held to the rules heroku-fetch applies to its host variables:
+ * a bare hostname gets `https://`; the host must be a Heroku or loopback
+ * host; plain `http://` is allowed only for loopback; and the value must not
+ * include credentials, a path, a query, or a fragment. Errors name the
+ * variable but never echo its value.
+ */
+function envExecOrigin(): string {
+  const value = readEnv('HEROKU_EXEC_URL')?.trim()
+  if (!value) return DEFAULT_EXEC_HOST
+
+  const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`
+  let url: URL
+  try {
+    url = new URL(candidate)
+  } catch {
+    throw new Error('HEROKU_EXEC_URL must be a valid URL')
+  }
+
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('HEROKU_EXEC_URL must use http:// or https://')
+  }
+
+  // URL drops an empty userinfo (`https://@host`), so check the input for `@` too.
+  if (url.username || url.password || candidate.includes('@')) {
+    throw new Error('HEROKU_EXEC_URL must not include user information')
+  }
+
+  if (url.pathname !== '/' || url.search || url.hash || candidate.includes('?') || candidate.includes('#')) {
+    throw new Error('HEROKU_EXEC_URL must not include a path, query, or fragment')
+  }
+
+  const loopback = LOOPBACK_HOSTNAMES.has(url.hostname)
+  if (url.protocol === 'http:' && !loopback) {
+    throw new Error('HEROKU_EXEC_URL must use https:// unless it points at localhost')
+  }
+
+  const herokuHost = HEROKU_DOMAINS.some(domain => url.hostname === domain || url.hostname.endsWith(`.${domain}`))
+  if (!herokuHost && !loopback) {
+    throw new Error('HEROKU_EXEC_URL must use a heroku.com, herokai.com, herokuspace.com, or herokudev.com host')
+  }
+
+  return url.origin
 }
 
 function newExecClient(
@@ -331,7 +391,7 @@ function newExecClient(
   ctx: Pick<ResourceCtx, 'makeClient'> = {},
 ): HerokuApiClient {
   // exec-manager is a custom host with Basic auth embedded per request. The
-  // custom-host client forces `token: ''` and inherits only the SDK's identity
+  // custom-host client sends no bearer token and inherits only the SDK's identity
   // (User-Agent) and signal — never `reauthorize`/headers, so a bad-Basic 401
   // can't drive a spurious `heroku login`. The caller's `clientOptions` still
   // apply on top.

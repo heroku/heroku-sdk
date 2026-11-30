@@ -78,11 +78,13 @@ export function makeCtxClient(
  * Build a raw {@link HerokuApiClient} for a non-Heroku-credential host — a
  * custom stream/API host the routes-generated clients don't cover (logplex,
  * busl, exec-manager). Inherits only the SDK's identity and cancellation from
- * the platform option bundle; forces `service: 'custom'`, the given `baseUrl`,
- * and an empty `token`, and drops every auth/routing option (`reauthorize`,
- * `headers`, `hooks`, `twoFactor`, …) so none crosses to the
- * third-party origin. `overrides` the call site explicitly sets still apply —
- * use them for a per-host header or timeout, not to smuggle inherited auth.
+ * the platform option bundle; forces `service: 'custom'` and the given
+ * `baseUrl`, and drops every auth/routing option (`token`, `reauthorize`,
+ * `headers`, `hooks`, `twoFactor`, …) so none crosses to the third-party
+ * origin. A `custom` client sends no token or 2FA code it wasn't given, so
+ * this holds without an SDK behind `ctx` too. `overrides` the call site
+ * explicitly sets still apply — use them for a per-host header or timeout,
+ * not to smuggle inherited auth.
  */
 export function makeCustomHostClient(
   ctx: Pick<ResourceCtx, 'makeClient'>,
@@ -90,7 +92,7 @@ export function makeCustomHostClient(
   overrides: Omit<HerokuApiClientOptions, 'baseUrl' | 'service' | 'token'> = {},
 ): HerokuApiClient {
   return makeCtxClient(ctx, 'platform', {
-    ...overrides, baseUrl, service: 'custom', token: '',
+    ...overrides, baseUrl, service: 'custom',
   })
 }
 

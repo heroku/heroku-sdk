@@ -98,6 +98,17 @@ const sdk = new HerokuSDK({
 })
 ```
 
+To point the SDK at another environment without code changes, set
+heroku-fetch's per-service host variables instead, such as
+`HEROKU_PLATFORM_HOST` or `HEROKU_API_URL` (used by `platform` and
+`repositoriesApi`) or `HEROKU_DATA_HOST`. Each one moves only the services
+that use it. The value must be the origin of a Heroku or loopback host, such
+as `https://api.staging.herokudev.com`: `https://` (plain `http://` only for
+loopback) with no path. An explicit `baseUrl` takes precedence over these
+variables. See heroku-fetch's
+[Services](https://github.com/heroku/heroku-fetch#services) section for the
+full list.
+
 ### Per-service clients
 
 If you only need one service (and want the smallest possible bundle), import the factory directly. These return the same typed client the SDK class wraps internally.

@@ -13,8 +13,8 @@ type RoutesModule = Record<string, Record<string, RouteDefinition>>
 /**
  * Subset of `RequestOptions` that makes sense to apply across every
  * call on a derived client. Per-call concerns like `searchParams`
- * and `stream` are deliberately excluded — those belong on the
- * individual route call, not on the client wrapper.
+ * are deliberately excluded — those belong on the individual route
+ * call, not on the client wrapper.
  */
 export type StickyRouteOptions = Pick<RequestOptions, 'headers' | 'reauthorize' | 'signal' | 'timeout'> & {
   /**
