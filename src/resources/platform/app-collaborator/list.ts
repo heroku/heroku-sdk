@@ -1,4 +1,4 @@
-import type {Collaborator, TeamAppPermission} from '@heroku/types/3.sdk'
+import type {Collaborator, TeamAppPermission, TeamMember} from '@heroku/types/3.sdk'
 
 import {HerokuApiError} from '@heroku/heroku-fetch'
 
@@ -13,6 +13,7 @@ const FORBIDDEN_STATUS_CODE = 403
 export type AdminCollaborator = {
   permissions: TeamAppPermission[],
   role: 'admin',
+  teamMember: TeamMember,
   user: {email: string},
 }
 
@@ -35,7 +36,8 @@ export async function list(
   signal?.throwIfAborted()
 
   const platform = withSignal(ctx.platform, signal)
-  const app = await platform.app.info(appIdentity)
+
+  const app = options.app ?? await platform.app.info(appIdentity)
 
   const collaborators = await platform.collaborator.list(appIdentity)
 
@@ -56,6 +58,7 @@ export async function list(
       .map(admin => ({
         permissions,
         role: 'admin',
+        teamMember: admin,
         user: {email: admin.email},
       }))
 

@@ -1,4 +1,4 @@
-import type {Collaborator, TeamAppCollaboratorUpdateOpts} from '@heroku/types/3.sdk'
+import type {App, Collaborator, TeamAppCollaboratorUpdateOpts} from '@heroku/types/3.sdk'
 
 import type {AddCollaboratorOptions} from './add.js'
 import type {AdminCollaborator} from './list.js'
@@ -18,6 +18,11 @@ export {remove} from './remove.js'
 export {NotATeamAppError, update} from './update.js'
 
 export type AppCollaboratorOptions = {
+  /**
+   * The app object for `appIdentity`, if the caller already has it, to
+   * skip the `app.info` lookup. Must be the same app named by `appIdentity`.
+   */
+  app?: App
   signal?: AbortSignal
 }
 

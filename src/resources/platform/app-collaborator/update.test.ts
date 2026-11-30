@@ -58,6 +58,21 @@ describe('update', () => {
     expect(updateCollaborator).not.toHaveBeenCalled()
   })
 
+  it('does not look up the app when one is supplied', async () => {
+    const updated = {id: 'collaborator-1'}
+    const appInfo = vi.fn()
+    const updateCollaborator = vi.fn().mockResolvedValue(updated)
+    const ctx = buildCtx({appInfo, updateCollaborator})
+
+    const result = await update(ctx, 'team-app', 'member@example.com', {permissions: ['deploy']}, {app: teamApp()})
+
+    expect(appInfo).not.toHaveBeenCalled()
+    expect(updateCollaborator).toHaveBeenCalledExactlyOnceWith('team-app', 'member@example.com', {
+      permissions: ['deploy', 'view'],
+    })
+    expect(result).toBe(updated)
+  })
+
   it('throws if signal is aborted', async () => {
     const ctx = buildCtx({})
     const controller = new AbortController()

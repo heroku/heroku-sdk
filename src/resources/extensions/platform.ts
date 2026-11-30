@@ -5,7 +5,9 @@ export {
   type AddCollaboratorOptions,
   type AdminCollaborator,
   appCollaboratorExtensions,
+  type AppCollaboratorOptions,
   type BeforeRemove,
+  normalizePermissions,
   NotATeamAppError,
   type RemoveSelfOptions,
 } from '../platform/app-collaborator/index.js'

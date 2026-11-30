@@ -137,7 +137,7 @@ export async function getProcessTier(
 }
 
 export function isTeamOwned(app: App): boolean {
-  return app.team !== null
+  return app.team !== null && app.team !== undefined
 }
 
 export function getOwner(app: App): string {

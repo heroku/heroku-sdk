@@ -67,6 +67,19 @@ describe('remove', () => {
     expect(result).toBe(deleted)
   })
 
+  it('does not look up the app when one is supplied', async () => {
+    const deleted = {id: 'collaborator-1'}
+    const appInfo = vi.fn()
+    const deleteCollaborator = vi.fn().mockResolvedValue(deleted)
+    const ctx = buildCtx({appInfo, deleteCollaborator})
+
+    const result = await remove(ctx, 'personal-app', 'member@example.com', {app: personalApp()})
+
+    expect(appInfo).not.toHaveBeenCalled()
+    expect(deleteCollaborator).toHaveBeenCalledExactlyOnceWith('personal-app', 'member@example.com')
+    expect(result).toBe(deleted)
+  })
+
   it('throws if signal is aborted', async () => {
     const ctx = buildCtx({})
     const controller = new AbortController()

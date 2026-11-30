@@ -31,7 +31,8 @@ export async function update(
   signal?.throwIfAborted()
 
   const platform = withSignal(ctx.platform, signal)
-  const app = await platform.app.info(appIdentity)
+
+  const app = options.app ?? await platform.app.info(appIdentity)
 
   if (!isTeamOwned(app)) {
     throw new NotATeamAppError(app)
