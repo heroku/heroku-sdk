@@ -331,7 +331,7 @@ function newExecClient(
   ctx: Pick<ResourceCtx, 'makeClient'> = {},
 ): HerokuApiClient {
   // exec-manager is a custom host with Basic auth embedded per request. The
-  // custom-host client forces `token: ''` and inherits only the SDK's identity
+  // custom-host client sends no bearer token and inherits only the SDK's identity
   // (User-Agent) and signal — never `reauthorize`/headers, so a bad-Basic 401
   // can't drive a spurious `heroku login`. The caller's `clientOptions` still
   // apply on top.

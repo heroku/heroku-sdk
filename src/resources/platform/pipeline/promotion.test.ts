@@ -243,7 +243,6 @@ describe('pipeline-promotion resource', () => {
     expect(constructorMock).toHaveBeenCalledWith({
       baseUrl: 'https://busl.example',
       service: 'custom',
-      token: '',
     })
     expect(stream).toHaveBeenCalledWith('/release?token=abc', {signal: undefined})
     expect(result.targets).toEqual(done)
@@ -286,7 +285,6 @@ describe('pipeline-promotion resource', () => {
     expect(makeClient).toHaveBeenCalledWith('platform', {
       baseUrl: 'https://busl.example',
       service: 'custom',
-      token: '',
     })
     expect(HerokuApiClient).not.toHaveBeenCalled()
     expect(stream).toHaveBeenCalledWith('/release?token=abc', {signal: undefined})

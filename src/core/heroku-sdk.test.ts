@@ -574,7 +574,6 @@ describe('HerokuSDK', () => {
       makeStreamClient: () => ctx.makeClient?.('platform', {
         baseUrl: 'https://stream.example.com',
         service: 'custom',
-        token: '',
       }),
     }))
 
@@ -597,7 +596,6 @@ describe('HerokuSDK', () => {
       baseUrl: 'https://stream.example.com',
       service: 'custom',
       signal,
-      token: '',
       userAgent: {name: '@heroku/sdk', version: SDK_VERSION},
     })
   })
@@ -612,7 +610,6 @@ describe('HerokuSDK', () => {
       makeCustomClient: () => ctx.makeClient?.('platform', {
         baseUrl: 'https://stream.example.com',
         service: 'custom',
-        token: '',
       }),
     }))
 
@@ -643,7 +640,6 @@ describe('HerokuSDK', () => {
       service: 'custom',
       signal,
       timeout: 5,
-      token: '',
       userAgent,
     })
     const options = clientConstructorSpy.mock.lastCall?.[0] as Record<string, unknown>

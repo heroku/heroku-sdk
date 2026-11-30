@@ -58,7 +58,7 @@ describe('makeCtxClient', () => {
   it('delegates to ctx.makeClient with the service and overrides when present', () => {
     const sentinel = {} as HerokuApiClient
     const makeClient = vi.fn().mockReturnValue(sentinel)
-    const overrides = {baseUrl: 'https://stream.example.com', service: 'custom' as const, token: ''}
+    const overrides = {baseUrl: 'https://stream.example.com', service: 'custom' as const}
 
     const client = makeCtxClient({makeClient}, 'platform', overrides)
 
@@ -71,15 +71,14 @@ describe('makeCtxClient', () => {
     const overrides = {
       baseUrl: 'https://stream.example.com',
       service: 'custom' as const,
-      token: '',
     }
 
     const client = makeCtxClient({}, 'platform', overrides)
 
     expect(client).toBeInstanceOf(HerokuApiClient)
-    // The overrides — notably service: 'custom' and the empty token — are what
-    // keep the Heroku token off third-party stream hosts, so assert they reach
-    // the constructor rather than just that *some* client was built.
+    // service: 'custom' is what keeps the Heroku token off third-party stream
+    // hosts, so assert the overrides reach the constructor rather than just
+    // that *some* client was built.
     expect(clientConstructorSpy).toHaveBeenCalledWith(overrides)
   })
 })

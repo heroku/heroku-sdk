@@ -219,7 +219,6 @@ describe('log-session resource', () => {
       expect(makeClient).toHaveBeenCalledWith('platform', {
         baseUrl: 'https://logs.example.com',
         service: 'custom',
-        token: '',
       })
       expect(HerokuApiClient).not.toHaveBeenCalled()
       expect(lines).toEqual(['only line'])

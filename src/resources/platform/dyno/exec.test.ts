@@ -267,7 +267,7 @@ describe('exchangeExecCredentials', () => {
     })
 
     expect(HerokuApiClient).toHaveBeenCalledWith({
-      baseUrl: 'https://exec-manager.heroku.com', service: 'custom', token: '',
+      baseUrl: 'https://exec-manager.heroku.com', service: 'custom',
     })
     expect(put).toHaveBeenCalledWith(
       '/api/v2/web.1',
@@ -292,7 +292,7 @@ describe('exchangeExecCredentials', () => {
     // The custom-host exec-manager client is built via makeClient (inheriting
     // only identity/cancellation); the bare fallback constructor must not run.
     expect(makeClient).toHaveBeenCalledWith('platform', {
-      baseUrl: 'https://exec-manager.heroku.com', service: 'custom', token: '',
+      baseUrl: 'https://exec-manager.heroku.com', service: 'custom',
     })
     expect(HerokuApiClient).not.toHaveBeenCalled()
     expect(put).toHaveBeenCalledWith('/api/v2/web.1', {client_key: 'ssh-rsa PUBKEY'}, expect.anything())
@@ -310,7 +310,7 @@ describe('exchangeExecCredentials', () => {
     })
 
     expect(HerokuApiClient).toHaveBeenCalledWith({
-      baseUrl: 'https://exec.example.com', service: 'custom', token: '',
+      baseUrl: 'https://exec.example.com', service: 'custom',
     })
     expect(put).toHaveBeenCalledWith(
       '/api/v1/web.1',
@@ -345,7 +345,7 @@ describe('exchangeExecCredentials', () => {
     await exchangeExecCredentials('app-1', {apiKey: 'key-123', dyno: 'web.1', publicKey: 'ssh-rsa PUBKEY'})
 
     expect(HerokuApiClient).toHaveBeenCalledWith({
-      baseUrl: 'https://exec.internal.test', service: 'custom', token: '',
+      baseUrl: 'https://exec.internal.test', service: 'custom',
     })
     expect(put).toHaveBeenCalledWith('/api/v2/web.1', expect.anything(), expect.anything())
   })
@@ -429,7 +429,7 @@ describe('execStatus', () => {
     // The custom-host exec-manager client is built via makeClient (inheriting
     // only identity/cancellation); the bare fallback constructor must not run.
     expect(makeClient).toHaveBeenCalledWith('platform', {
-      baseUrl: 'https://exec-manager.heroku.com', service: 'custom', token: '',
+      baseUrl: 'https://exec-manager.heroku.com', service: 'custom',
     })
     expect(HerokuApiClient).not.toHaveBeenCalled()
     expect(get).toHaveBeenCalledWith('/api/v2', expect.anything())
