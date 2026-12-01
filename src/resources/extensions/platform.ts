@@ -60,6 +60,7 @@ export {
   type WaitForReleaseProgress,
   type WaitForReleaseResult,
 } from '../platform/dyno/index.js'
+export {keyExtensions, type KeyOptions} from '../platform/key/index.js'
 export {
   type AttachmentAttachedEvent,
   type AttachmentDetachedEvent,
