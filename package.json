@@ -188,7 +188,7 @@
   },
   "dependencies": {
     "@heroku/heroku-fetch": "^0.5.0",
-    "@heroku/types": "^6.0.0",
+    "@heroku/types": "^6.1.0",
     "asn1js": "^4.0.0",
     "debug": "^4.4.0"
   }
