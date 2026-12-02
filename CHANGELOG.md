@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.16.1](https://github.com/heroku/heroku-sdk/compare/sdk-v0.16.0...sdk-v0.16.1) (2026-12-02)
+
+
+### Features
+
+* add account key extensions ([#226](https://github.com/heroku/heroku-sdk/issues/226)) ([f2b6c18](https://github.com/heroku/heroku-sdk/commit/f2b6c18978688d9d6c5c66631c80281e89fac933))
+
+
+### Dependencies
+
+* bump ws from 8.21.0 to 8.23.1 ([#223](https://github.com/heroku/heroku-sdk/issues/223)) ([895e749](https://github.com/heroku/heroku-sdk/commit/895e7498e394fdc9311f5fe6314cc880a7968c86))
+
 ## [0.16.0](https://github.com/heroku/heroku-sdk/compare/sdk-v0.15.4...sdk-v0.16.0) (2026-11-30)
 
 
