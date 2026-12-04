@@ -117,11 +117,12 @@ describe('createAndWait', () => {
     const error = await createAndWait(ctx, 'test-app', 'example.com').catch((error: unknown) => error)
 
     expect(error).toBeInstanceOf(SniEndpointAmbiguousError)
-    expect((error as SniEndpointAmbiguousError).message).toBe('test-app has 2 SSL certificates (tokyo-1234, osaka-5678); select one by name.')
+    const message = 'test-app has 2 SSL certificates (tokyo-1234, osaka-5678); pass sniEndpoint with one of their names, or null for none.'
+    expect((error as SniEndpointAmbiguousError).message).toBe(message)
     expect((error as SniEndpointAmbiguousError).body).toEqual({
       id: 'multiple_matches',
       matches: [{id: 'sni-1', name: 'tokyo-1234'}, {id: 'sni-2', name: 'osaka-5678'}],
-      message: 'test-app has 2 SSL certificates (tokyo-1234, osaka-5678); select one by name.',
+      message,
     })
     expect(ctx.platform.app.info).toHaveBeenCalledWith('test-app')
     expect(ctx.platform.domain.create).not.toHaveBeenCalled()
@@ -200,9 +201,74 @@ describe('createAndWait', () => {
   it('throws a TypeError, before any request, when sniEndpoint is an empty string', async () => {
     const ctx = buildCtx()
 
-    await expect(createAndWait(ctx, 'test-app', 'example.com', {sniEndpoint: ''})).rejects.toThrow(TypeError)
+    const error = await createAndWait(ctx, 'test-app', 'example.com', {sniEndpoint: ''}).catch((error: unknown) => error)
 
+    expect(error).toBeInstanceOf(TypeError)
+    expect((error as TypeError).message).toBe('An SNI endpoint name can\'t be empty. Pass null for no SNI endpoint.')
     expect(ctx.platform.sniEndpoint.list).not.toHaveBeenCalled()
+    expect(ctx.platform.domain.create).not.toHaveBeenCalled()
+  })
+
+  it('throws a TypeError, creating nothing, when resolveSniEndpoint returns an empty string', async () => {
+    const ctx = buildCtx({
+      sniEndpointList: vi.fn().mockResolvedValue([buildSniEndpoint({id: 'sni-1'}), buildSniEndpoint({id: 'sni-2'})]),
+    })
+
+    const error = await createAndWait(ctx, 'test-app', 'example.com', {resolveSniEndpoint: () => ''}).catch((error: unknown) => error)
+
+    expect(error).toBeInstanceOf(TypeError)
+    expect((error as TypeError).message).toBe('resolveSniEndpoint returned an empty SNI endpoint name. Return null for no SNI endpoint.')
+    expect(ctx.platform.domain.create).not.toHaveBeenCalled()
+  })
+
+  it('creates nothing when the signal aborts while resolveSniEndpoint runs', async () => {
+    const controller = new AbortController()
+    const ctx = buildCtx({
+      sniEndpointList: vi.fn().mockResolvedValue([buildSniEndpoint({id: 'sni-1'}), buildSniEndpoint({id: 'sni-2'})]),
+    })
+
+    const resolveSniEndpoint = vi.fn(() => {
+      controller.abort()
+      return 'tokyo-1234'
+    })
+
+    await expect(createAndWait(ctx, 'test-app', 'example.com', {resolveSniEndpoint, signal: controller.signal})).rejects.toThrow()
+    expect(resolveSniEndpoint).toHaveBeenCalledOnce()
+    expect(ctx.platform.domain.create).not.toHaveBeenCalled()
+  })
+
+  it('creates nothing when checking the app fails', async () => {
+    const ctx = buildCtx({
+      appInfo: vi.fn().mockRejectedValue(new Error('app info failed')),
+      sniEndpointList: vi.fn().mockResolvedValue([buildSniEndpoint({id: 'sni-1'}), buildSniEndpoint({id: 'sni-2'})]),
+    })
+    const resolveSniEndpoint = vi.fn()
+
+    await expect(createAndWait(ctx, 'test-app', 'example.com', {resolveSniEndpoint})).rejects.toThrow('app info failed')
+    expect(resolveSniEndpoint).not.toHaveBeenCalled()
+    expect(ctx.platform.domain.create).not.toHaveBeenCalled()
+  })
+
+  it('does not check the app when sniEndpoint names an endpoint', async () => {
+    const ctx = buildCtx({
+      domainCreate: vi.fn().mockResolvedValue(buildDomain({status: 'succeeded'})),
+    })
+
+    await createAndWait(ctx, 'test-app', 'example.com', {sniEndpoint: 'tokyo-1234'})
+
+    expect(ctx.platform.app.info).not.toHaveBeenCalled()
+  })
+
+  it('creates nothing when resolveSniEndpoint throws synchronously', async () => {
+    const ctx = buildCtx({
+      sniEndpointList: vi.fn().mockResolvedValue([buildSniEndpoint({id: 'sni-1'}), buildSniEndpoint({id: 'sni-2'})]),
+    })
+
+    const resolveSniEndpoint = vi.fn().mockImplementation(() => {
+      throw new Error('declined')
+    })
+
+    await expect(createAndWait(ctx, 'test-app', 'example.com', {resolveSniEndpoint})).rejects.toThrow('declined')
     expect(ctx.platform.domain.create).not.toHaveBeenCalled()
   })
 
@@ -415,8 +481,8 @@ describe('createAndWait', () => {
       waitIntervalMs: WAIT_INTERVAL_MS,
     })
 
-    expect(onStart).toHaveBeenCalledOnce()
-    expect(onStop).toHaveBeenCalledOnce()
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(pending)
+    expect(onStop).toHaveBeenCalledExactlyOnceWith(withDnsRecordType(ready))
     expect(result).toEqual(withDnsRecordType(ready))
   })
 })

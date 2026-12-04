@@ -22,8 +22,8 @@ export type WaitForReadyOptions = DomainOptions & {
 
   /**
    * Progress hooks fired once per domain being waited for:
-   * `poller.onStart(domain)` before polling begins, `poller.onStop(domain)`
-   * after the domain becomes ready.
+   * `poller.onStart(domain)` with the pending domain before polling begins, and
+   * `poller.onStop(domain)` with the ready domain, as returned, once it's ready.
    */
   poller?: Poller<Domain>
 
@@ -42,8 +42,8 @@ export type WaitForReadyOptions = DomainOptions & {
 export type CreateAndWaitOptions = DomainOptions & {
   /**
    * Progress hooks fired once per domain being waited for:
-   * `poller.onStart(domain)` before polling begins, `poller.onStop(domain)`
-   * after the domain becomes ready.
+   * `poller.onStart(domain)` with the pending domain before polling begins, and
+   * `poller.onStop(domain)` with the ready domain, as returned, once it's ready.
    */
   poller?: Poller<Domain>
 
@@ -55,7 +55,8 @@ export type CreateAndWaitOptions = DomainOptions & {
    * Without it, an app with several SNI endpoints throws `SniEndpointAmbiguousError`.
    *
    * @param candidates the app's SNI endpoints
-   * @returns the name or id of the SNI endpoint to use, or `null` / `undefined` for none
+   * @returns the name or id of the SNI endpoint to use, or `null` / `undefined` for none.
+   * An empty string throws `TypeError`, and nothing is created.
    */
   resolveSniEndpoint?: (
     candidates: SniEndpoint[],

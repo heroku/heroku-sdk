@@ -274,8 +274,9 @@ describe('waitForReady', () => {
         'info:domain-2',
         'stop:domain-2',
       ])
-      expect(onStart).toHaveBeenCalledTimes(2)
-      expect(onStop).toHaveBeenCalledTimes(2)
+      // onStart gets the pending domain; onStop gets the ready domain, as returned.
+      expect(onStart.mock.calls).toEqual([[pending1], [pending2]])
+      expect(onStop.mock.calls).toEqual([[withDnsRecordType(ready1)], [withDnsRecordType(ready2)]])
       expect(result).toEqual([withDnsRecordType(ready1), withDnsRecordType(ready2)])
     })
   })

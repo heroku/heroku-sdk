@@ -3,7 +3,7 @@ import {
   afterEach, describe, expect, it, vi,
 } from 'vitest'
 
-import {clearCustomDomains} from './index.js'
+import {clearCustomDomains, DomainsClearError, withDnsRecordType} from './index.js'
 import {buildCtx, buildDomain} from './test-utils.js'
 
 describe('clearCustomDomains', () => {
@@ -94,9 +94,40 @@ describe('clearCustomDomains', () => {
       ]),
     })
 
-    await expect(clearCustomDomains(ctx, 'test-app')).rejects.toThrow('delete failed')
+    const error = await clearCustomDomains(ctx, 'test-app').catch((error: unknown) => error)
+
+    // Nothing was deleted, so the original error comes through.
+    expect(error).not.toBeInstanceOf(DomainsClearError)
+    expect((error as Error).message).toBe('delete failed')
     expect(ctx.platform.domain.list).toHaveBeenCalledTimes(1)
     expect(ctx.platform.domain.delete).toHaveBeenCalledTimes(1)
+  })
+
+  it('throws DomainsClearError with the domains already deleted when a later delete fails', async () => {
+    const one = buildDomain({hostname: 'one.com', id: 'domain-1', kind: 'custom'})
+    const two = buildDomain({hostname: 'www.two.com', id: 'domain-2', kind: 'custom'})
+    const cause = Object.assign(new Error('delete failed'), {statusCode: 503})
+    const ctx = buildCtx({
+      domainDelete: vi.fn()
+        .mockResolvedValueOnce(one)
+        .mockResolvedValueOnce(two)
+        .mockRejectedValueOnce(cause),
+      domainList: vi.fn().mockResolvedValue([one, two, buildDomain({hostname: 'three.com', id: 'domain-3', kind: 'custom'})]),
+    })
+
+    const error = await clearCustomDomains(ctx, 'test-app').catch((error: unknown) => error)
+
+    expect(error).toBeInstanceOf(DomainsClearError)
+    const clearError = error as DomainsClearError
+    expect(clearError.message).toBe('Deleted 2 custom domains from test-app (one.com, www.two.com), then a delete failed: delete failed')
+    expect(clearError.deleted).toEqual([withDnsRecordType(one), withDnsRecordType(two)])
+    expect(clearError.cause).toBe(cause)
+    expect(clearError.statusCode).toBe(503)
+    expect(clearError.body).toEqual({
+      deleted: [{hostname: 'one.com', id: 'domain-1'}, {hostname: 'www.two.com', id: 'domain-2'}],
+      id: 'clear_failed',
+      message: clearError.message,
+    })
   })
 
   it('stops on signal abort before delete, without calling any route', async () => {
@@ -129,7 +160,11 @@ describe('clearCustomDomains', () => {
       ]),
     })
 
-    await expect(clearCustomDomains(ctx, 'test-app', {signal: controller.signal})).rejects.toThrow()
+    const error = await clearCustomDomains(ctx, 'test-app', {signal: controller.signal}).catch((error: unknown) => error)
+
+    // Cancellation keeps its usual shape, even after some deletes.
+    expect(error).toHaveProperty('name', 'AbortError')
+    expect(error).not.toBeInstanceOf(DomainsClearError)
     expect(ctx.platform.domain.delete).toHaveBeenCalledTimes(2)
   })
 

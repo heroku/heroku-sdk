@@ -13,16 +13,28 @@ import {parse} from 'tldts'
  */
 export type DnsRecordType = 'ALIAS/ANAME' | 'CNAME'
 
-/** A domain with the DNS record type it needs, from `dnsRecordType`. */
-export type DomainWithDnsRecordType = Domain & {dns_record_type: DnsRecordType | null}
+/**
+ * A domain with the DNS record type it needs, from `dnsRecordType`.
+ *
+ * The domain composites (`add`, `clear`, `wait`) return domains with this field; the raw
+ * domain routes return the API record, which `withDnsRecordType` adds it to.
+ */
+export type DomainWithDnsRecordType<T extends Pick<Domain, 'hostname' | 'kind'> = Domain>
+  = Omit<T, 'dns_record_type'> & {dns_record_type: DnsRecordType | null}
 
 /**
  * The DNS record type a domain needs, or `null` for a Heroku domain (there's no DNS to
  * configure) and for a hostname that has no registrable domain (`localhost`, an IP).
  *
- * The root domain is the registrable domain from the Public Suffix List, including its
- * private entries, so `example.co.uk` and `name.herokuapp.com` are root domains and
- * `www.example.co.uk` is a subdomain. A wildcard hostname is always a subdomain.
+ * This is a recommendation from the Public Suffix List (with its private entries), not a
+ * DNS lookup. The root domain is the registrable domain, so `example.co.uk` and
+ * `name.herokuapp.com` are root domains and `www.example.co.uk` is a subdomain. A
+ * hostname under an unlisted suffix is read as one label under that suffix
+ * (`example.local` is a root domain), and a subdomain delegated as its own DNS zone is
+ * still a subdomain here. A wildcard hostname is always a subdomain.
+ *
+ * Exported from `@heroku/sdk/resources/platform/domain` only, so importing
+ * `@heroku/sdk/extensions/platform` doesn't load the Public Suffix List.
  */
 export function dnsRecordType(domain: Pick<Domain, 'hostname' | 'kind'>): DnsRecordType | null {
   if (domain.kind !== 'custom' || !domain.hostname) return null
@@ -34,8 +46,8 @@ export function dnsRecordType(domain: Pick<Domain, 'hostname' | 'kind'>): DnsRec
   return subdomain ? 'CNAME' : 'ALIAS/ANAME'
 }
 
-/** The domain with `dns_record_type` added, from `dnsRecordType`. */
-export function withDnsRecordType<T extends Pick<Domain, 'hostname' | 'kind'>>(domain: T): T & {dns_record_type: DnsRecordType | null} {
+/** The domain with `dns_record_type` added (replacing any it had), from `dnsRecordType`. */
+export function withDnsRecordType<T extends Pick<Domain, 'hostname' | 'kind'>>(domain: T): DomainWithDnsRecordType<T> {
   // eslint-disable-next-line camelcase
   return {...domain, dns_record_type: dnsRecordType(domain)}
 }

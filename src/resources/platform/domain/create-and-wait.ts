@@ -4,8 +4,11 @@ import type {CreateAndWaitOptions} from './types.js'
 
 import {withSignal} from '../../../core/with-signal.js'
 import {SniEndpointAmbiguousError} from '../sni-endpoint/resolve.js'
-import {withDnsRecordType} from './dns-record-type.js'
+import {loadDnsRecordType} from './load-dns-record-type.js'
 import {waitForReady} from './wait-for-ready.js'
+
+// SniEndpointAmbiguousError's remedy: for a domain, none is a valid choice too.
+const ADD_REMEDY = 'pass sniEndpoint with one of their names, or null for none.'
 
 /**
  * Create a domain with SNI endpoint resolution and optional waiting.
@@ -23,7 +26,8 @@ import {waitForReady} from './wait-for-ready.js'
  * 5. Create the domain and, with `wait: true`, poll until it's ready.
  *
  * @returns the domain with `dns_record_type`.
- * @throws `TypeError` when `sniEndpoint` is an empty string, before any request.
+ * @throws `TypeError` when `sniEndpoint` is an empty string, before any request, or when
+ * `resolveSniEndpoint` returns one. Nothing is created.
  * @throws `SniEndpointAmbiguousError` when the app has several SNI endpoints, doesn't use
  * ACM, and no `sniEndpoint` or `resolveSniEndpoint` is given. Nothing is created.
  */
@@ -60,13 +64,21 @@ export async function createAndWait(
       const {acm} = await platform.app.info(appIdentity)
 
       if (!acm) {
-        if (!resolveSniEndpoint) throw new SniEndpointAmbiguousError(appIdentity, sniEndpoints)
-        resolvedSniEndpoint = (await resolveSniEndpoint(sniEndpoints)) ?? null
+        if (!resolveSniEndpoint) throw new SniEndpointAmbiguousError(appIdentity, sniEndpoints, ADD_REMEDY)
+        const resolved = await resolveSniEndpoint(sniEndpoints)
+        if (resolved === '') {
+          throw new TypeError('resolveSniEndpoint returned an empty SNI endpoint name. Return null for no SNI endpoint.')
+        }
+
+        resolvedSniEndpoint = resolved ?? null
       }
     }
   } else {
     resolvedSniEndpoint = sniEndpoint
   }
+
+  // The resolver may have prompted; don't create a domain the caller has since cancelled.
+  signal?.throwIfAborted()
 
   // Create domain
   const domain = await platform.domain.create(appIdentity, {
@@ -86,5 +98,6 @@ export async function createAndWait(
     return readyDomain
   }
 
+  const {withDnsRecordType} = await loadDnsRecordType()
   return withDnsRecordType(domain)
 }

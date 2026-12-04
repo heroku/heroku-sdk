@@ -7,7 +7,7 @@ import type {WaitForReadyOptions} from './types.js'
 
 import {withSignal} from '../../../core/with-signal.js'
 import {wait} from '../../../utils/wait.js'
-import {withDnsRecordType} from './dns-record-type.js'
+import {loadDnsRecordType} from './load-dns-record-type.js'
 
 const DEFAULT_WAIT_INTERVAL_MS = 5000
 
@@ -49,13 +49,15 @@ export async function waitForReady(
     domains = apiDomains.filter(domain => domain.status === 'pending')
   }
 
+  const {withDnsRecordType} = await loadDnsRecordType()
+
   const readyDomains: DomainWithDnsRecordType[] = []
   for (const domain of domains) {
     poller?.onStart?.(domain)
-    const readyDomain = await waitForDomain(platform, appIdentity, domain, waitIntervalMs, timeoutMs, signal)
-    poller?.onStop?.(domain)
+    const readyDomain = withDnsRecordType(await waitForDomain(platform, appIdentity, domain, waitIntervalMs, timeoutMs, signal))
+    poller?.onStop?.(readyDomain)
 
-    readyDomains.push(withDnsRecordType(readyDomain))
+    readyDomains.push(readyDomain)
   }
 
   return readyDomains

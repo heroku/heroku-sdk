@@ -24,16 +24,12 @@ export {
 export {
   type DelinquencyResource, type DelinquencySchedule, formatDelinquencyWarning,
 } from '../platform/delinquency.js'
-export {
-  type CreateAndWaitOptions,
-  dnsRecordType,
-  type DnsRecordType,
-  domainExtensions,
-  type DomainOptions,
-  type DomainWithDnsRecordType,
-  type WaitForReadyOptions,
-  withDnsRecordType,
-} from '../platform/domain/index.js'
+// dnsRecordType and withDnsRecordType load tldts, so they're exported from
+// resources/platform/domain only; see domain/extensions.ts.
+export {DomainsClearError} from '../platform/domain/clear-custom-domains.js'
+export type {DnsRecordType, DomainWithDnsRecordType} from '../platform/domain/dns-record-type.js'
+export {domainExtensions} from '../platform/domain/extensions.js'
+export type {CreateAndWaitOptions, DomainOptions, WaitForReadyOptions} from '../platform/domain/types.js'
 export {
   DynoCrashedError,
   type DynoExtended,
