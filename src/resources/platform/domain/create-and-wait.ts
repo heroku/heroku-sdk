@@ -30,6 +30,8 @@ const ADD_REMEDY = 'pass sniEndpoint with one of their names, or null for none.'
  * `resolveSniEndpoint` returns one. Nothing is created.
  * @throws `SniEndpointAmbiguousError` when the app has several SNI endpoints, doesn't use
  * ACM, and no `sniEndpoint` or `resolveSniEndpoint` is given. Nothing is created.
+ * @throws the import error when `dns-record-type.js` can't be loaded, before any request.
+ * Nothing is created.
  */
 export async function createAndWait(
   ctx: Pick<ResourceCtx, 'platform'>,
@@ -52,6 +54,9 @@ export async function createAndWait(
   if (sniEndpoint === '') {
     throw new TypeError('An SNI endpoint name can\'t be empty. Pass null for no SNI endpoint.')
   }
+
+  // Before any request: if the import fails, nothing has been created.
+  const {withDnsRecordType} = await loadDnsRecordType()
 
   const platform = withSignal(ctx.platform, signal)
 
@@ -98,6 +103,5 @@ export async function createAndWait(
     return readyDomain
   }
 
-  const {withDnsRecordType} = await loadDnsRecordType()
   return withDnsRecordType(domain)
 }
