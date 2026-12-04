@@ -26,9 +26,13 @@ export {
 } from '../platform/delinquency.js'
 export {
   type CreateAndWaitOptions,
+  dnsRecordType,
+  type DnsRecordType,
   domainExtensions,
   type DomainOptions,
+  type DomainWithDnsRecordType,
   type WaitForReadyOptions,
+  withDnsRecordType,
 } from '../platform/domain/index.js'
 export {
   DynoCrashedError,

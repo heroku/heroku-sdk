@@ -6,6 +6,9 @@ import {vi} from 'vitest'
 import type {ResourceCtx} from '../../../core/extend-resource.js'
 
 export type FakePlatform = {
+  app: {
+    info: ReturnType<typeof vi.fn>
+  }
   domain: {
     create: ReturnType<typeof vi.fn>
     delete: ReturnType<typeof vi.fn>
@@ -19,6 +22,7 @@ export type FakePlatform = {
 }
 
 export function buildCtx(stubs: {
+  appInfo?: ReturnType<typeof vi.fn>
   domainCreate?: ReturnType<typeof vi.fn>
   domainDelete?: ReturnType<typeof vi.fn>
   domainInfo?: ReturnType<typeof vi.fn>
@@ -26,6 +30,9 @@ export function buildCtx(stubs: {
   sniEndpointList?: ReturnType<typeof vi.fn>
 } = {}): ResourceCtx {
   const platform: FakePlatform = {
+    app: {
+      info: stubs.appInfo ?? vi.fn().mockResolvedValue({acm: false}),
+    },
     domain: {
       create: stubs.domainCreate ?? vi.fn().mockResolvedValue({}),
       delete: stubs.domainDelete ?? vi.fn().mockResolvedValue({}),

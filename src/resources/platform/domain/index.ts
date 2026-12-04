@@ -8,6 +8,12 @@ import {waitForReady} from './wait-for-ready.js'
 // Re-export implementations for direct use
 export {clearCustomDomains} from './clear-custom-domains.js'
 export {createAndWait} from './create-and-wait.js'
+export {
+  dnsRecordType,
+  type DnsRecordType,
+  type DomainWithDnsRecordType,
+  withDnsRecordType,
+} from './dns-record-type.js'
 // Re-export types
 export type {
   CreateAndWaitOptions,

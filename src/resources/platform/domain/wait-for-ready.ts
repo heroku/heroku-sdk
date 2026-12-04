@@ -2,10 +2,12 @@
 import type {Domain} from '@heroku/types/3.sdk'
 
 import type {ResourceCtx} from '../../../core/extend-resource.js'
+import type {DomainWithDnsRecordType} from './dns-record-type.js'
 import type {WaitForReadyOptions} from './types.js'
 
 import {withSignal} from '../../../core/with-signal.js'
 import {wait} from '../../../utils/wait.js'
+import {withDnsRecordType} from './dns-record-type.js'
 
 const DEFAULT_WAIT_INTERVAL_MS = 5000
 
@@ -15,13 +17,14 @@ const DEFAULT_WAIT_INTERVAL_MS = 5000
  *
  * If `domain` or `hostname` is provided, waits for the specific domain.
  *
+ * @returns the ready domains, with `dns_record_type`.
  * @throws if the domain reaches a non-ready status (e.g., 'failed').
  */
 export async function waitForReady(
   ctx: Pick<ResourceCtx, 'platform'>,
   appIdentity: string,
   options: WaitForReadyOptions = {},
-): Promise<Domain[]> {
+): Promise<DomainWithDnsRecordType[]> {
   const {
     domain,
     hostname,
@@ -46,13 +49,13 @@ export async function waitForReady(
     domains = apiDomains.filter(domain => domain.status === 'pending')
   }
 
-  const readyDomains: Domain[] = []
+  const readyDomains: DomainWithDnsRecordType[] = []
   for (const domain of domains) {
     poller?.onStart?.(domain)
     const readyDomain = await waitForDomain(platform, appIdentity, domain, waitIntervalMs, timeoutMs, signal)
     poller?.onStop?.(domain)
 
-    readyDomains.push(readyDomain)
+    readyDomains.push(withDnsRecordType(readyDomain))
   }
 
   return readyDomains

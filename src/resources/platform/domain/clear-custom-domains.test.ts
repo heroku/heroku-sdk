@@ -1,3 +1,4 @@
+/* eslint-disable camelcase */
 import {
   afterEach, describe, expect, it, vi,
 } from 'vitest'
@@ -42,6 +43,37 @@ describe('clearCustomDomains', () => {
     const deleteStub = ctx.platform.domain.delete
     expect(deleteStub).toHaveBeenCalledTimes(1)
     expect(deleteStub).toHaveBeenCalledWith('test-app', 'example.com')
+  })
+
+  it('returns the deleted domains, in deletion order, with dns_record_type', async () => {
+    const apex = buildDomain({hostname: 'example.com', id: 'd-1', kind: 'custom'})
+    const www = buildDomain({hostname: 'www.example.com', id: 'd-2', kind: 'custom'})
+    const ctx = buildCtx({
+      domainDelete: vi.fn()
+        .mockResolvedValueOnce({...apex, status: 'succeeded'})
+        .mockResolvedValueOnce({...www, status: 'succeeded'}),
+      domainList: vi.fn().mockResolvedValue([
+        buildDomain({hostname: 'app.herokuapp.com', kind: 'heroku'}),
+        apex,
+        www,
+      ]),
+    })
+
+    const result = await clearCustomDomains(ctx, 'test-app')
+
+    expect(result).toEqual([
+      {...apex, dns_record_type: 'ALIAS/ANAME', status: 'succeeded'},
+      {...www, dns_record_type: 'CNAME', status: 'succeeded'},
+    ])
+  })
+
+  it('returns an empty array when the app has no custom domains', async () => {
+    const ctx = buildCtx({
+      domainList: vi.fn().mockResolvedValue([buildDomain({hostname: 'app.herokuapp.com', kind: 'heroku'})]),
+    })
+
+    expect(await clearCustomDomains(ctx, 'test-app')).toEqual([])
+    expect(ctx.platform.domain.delete).not.toHaveBeenCalled()
   })
 
   it('throws if the list operation fails', async () => {

@@ -48,22 +48,26 @@ export type CreateAndWaitOptions = DomainOptions & {
   poller?: Poller<Domain>
 
   /**
-   * Callback to resolve which SNI endpoint to use
-   * when one is not provided.
+   * Picks the SNI endpoint when the app has more than one, no `sniEndpoint` is given, and
+   * the app doesn't use Automatic Certificate Management. Called before the domain is
+   * created, so a throw here creates nothing.
    *
-   * @param candidates List of SNI endpoints to choose from
-   * @returns Promise resolving to the selected SNI endpoint
+   * Without it, an app with several SNI endpoints throws `SniEndpointAmbiguousError`.
+   *
+   * @param candidates the app's SNI endpoints
+   * @returns the name or id of the SNI endpoint to use, or `null` / `undefined` for none
    */
   resolveSniEndpoint?: (
     candidates: SniEndpoint[],
-  ) => Promise<string> | string
+  ) => null | Promise<null | string | undefined> | string | undefined
 
   /**
-   * SNI endpoint to use.
+   * SNI endpoint to use: its name or id, or `null` for none. Either skips listing the
+   * app's SNI endpoints and `resolveSniEndpoint`. An empty string throws `TypeError`.
    *
-   * If provided, skips SNI endpoint listing and resolution.
+   * Omit it to list the app's SNI endpoints; see `resolveSniEndpoint`.
    */
-  sniEndpoint?: string
+  sniEndpoint?: null | string
 
   /**
    * Maximum time in milliseconds to wait when `wait` is true.

@@ -3,7 +3,7 @@ import {
   afterEach, describe, expect, it, vi,
 } from 'vitest'
 
-import {waitForReady} from './index.js'
+import {waitForReady, withDnsRecordType} from './index.js'
 import {buildCtx, buildDomain} from './test-utils.js'
 
 // Used to avoid timeouts in tests
@@ -29,7 +29,7 @@ describe('waitForReady', () => {
         waitIntervalMs: WAIT_INTERVAL_MS,
       })
 
-      expect(result).toEqual([ready])
+      expect(result).toEqual([withDnsRecordType(ready)])
       expect(ctx.platform.domain.info).toHaveBeenCalledTimes(2)
       expect(ctx.platform.domain.info).toHaveBeenNthCalledWith(1, 'test-app', 'example.com')
       expect(ctx.platform.domain.info).toHaveBeenNthCalledWith(2, 'test-app', 'domain-1')
@@ -46,7 +46,7 @@ describe('waitForReady', () => {
         waitIntervalMs: WAIT_INTERVAL_MS,
       })
 
-      expect(result).toEqual([domain])
+      expect(result).toEqual([withDnsRecordType(domain)])
       expect(ctx.platform.domain.info).toHaveBeenCalledTimes(1)
     })
 
@@ -61,7 +61,7 @@ describe('waitForReady', () => {
         waitIntervalMs: WAIT_INTERVAL_MS,
       })
 
-      expect(result).toEqual([domain])
+      expect(result).toEqual([withDnsRecordType(domain)])
       expect(ctx.platform.domain.info).toHaveBeenCalledTimes(1)
     })
 
@@ -152,7 +152,7 @@ describe('waitForReady', () => {
       })
 
       const result = await waitForReady(ctx, 'test-app', {waitIntervalMs: WAIT_INTERVAL_MS})
-      expect(result).toEqual([ready])
+      expect(result).toEqual([withDnsRecordType(ready)])
       expect(ctx.platform.domain.info).toHaveBeenCalledTimes(1)
       expect(ctx.platform.domain.info).toHaveBeenCalledWith('test-app', 'domain-4')
     })
@@ -170,7 +170,7 @@ describe('waitForReady', () => {
       })
 
       const result = await waitForReady(ctx, 'test-app', {waitIntervalMs: WAIT_INTERVAL_MS})
-      expect(result).toEqual([ready1, ready2])
+      expect(result).toEqual([withDnsRecordType(ready1), withDnsRecordType(ready2)])
       expect(ctx.platform.domain.info).toHaveBeenNthCalledWith(1, 'test-app', 'domain-1')
       expect(ctx.platform.domain.info).toHaveBeenNthCalledWith(2, 'test-app', 'domain-2')
     })
@@ -206,7 +206,7 @@ describe('waitForReady', () => {
         domain: pending,
         waitIntervalMs: WAIT_INTERVAL_MS,
       })
-      expect(result).toEqual([ready])
+      expect(result).toEqual([withDnsRecordType(ready)])
       expect(ctx.platform.domain.info).toHaveBeenCalledWith('test-app', 'domain-1')
     })
 
@@ -215,7 +215,7 @@ describe('waitForReady', () => {
       const ctx = buildCtx()
 
       const result = await waitForReady(ctx, 'test-app', {domain: ready})
-      expect(result).toEqual([ready])
+      expect(result).toEqual([withDnsRecordType(ready)])
       expect(ctx.platform.domain.info).not.toHaveBeenCalled()
     })
   })
@@ -276,7 +276,17 @@ describe('waitForReady', () => {
       ])
       expect(onStart).toHaveBeenCalledTimes(2)
       expect(onStop).toHaveBeenCalledTimes(2)
-      expect(result).toEqual([ready1, ready2])
+      expect(result).toEqual([withDnsRecordType(ready1), withDnsRecordType(ready2)])
     })
+  })
+
+  it('adds dns_record_type to each ready domain', async () => {
+    const ctx = buildCtx()
+
+    const result = await waitForReady(ctx, 'test-app', {
+      domain: buildDomain({hostname: 'www.example.com', status: 'succeeded'}),
+    })
+
+    expect(result.map(d => d.dns_record_type)).toEqual(['CNAME'])
   })
 })
