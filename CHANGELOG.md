@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.17.0](https://github.com/heroku/heroku-sdk/compare/sdk-v0.16.1...sdk-v0.17.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* return deleted domains, classify DNS record types, and settle SNI endpoints in domain extensions
+* `domain.add` (`createAndWait`), `domain.clear` (`clearCustomDomains`) and `domain.wait` change behavior and types:
+    * `domain.add` throws `SniEndpointAmbiguousError`, creating nothing, when the app has more than one SNI endpoint, doesn't use ACM, and neither `sniEndpoint` nor `resolveSniEndpoint` is given. It used to create the domain with no SNI endpoint.
+    * `sniEndpoint: null` now means no SNI endpoint and skips listing them. It used to list them and resolve one like an omitted `sniEndpoint`.
+    * `sniEndpoint: ''`, or a `resolveSniEndpoint` that returns `''`, now throws `TypeError`, creating nothing. An empty `sniEndpoint` used to be treated as omitted, and an empty resolver result as none.
+    * With more than one SNI endpoint, `domain.add` now calls `app.info` first, and creates nothing if it fails. For an ACM app, the domain gets no SNI endpoint and `resolveSniEndpoint` isn't called; it used to be called and its result used.
+    * `domain.clear` resolves to `DomainWithDnsRecordType[]` rather than `void`, and throws `DomainsClearError` with the domains already deleted when a later delete fails.
+    * `domain.add` resolves to `DomainWithDnsRecordType`, and `domain.wait` to `DomainWithDnsRecordType[]`.
+
+### Features
+
+* return deleted domains, classify DNS record types, and settle SNI endpoints in domain extensions ([7410967](https://github.com/heroku/heroku-sdk/commit/7410967d7a12825f78ad9fc8744b515ab9f162e1))
+
+
+### Bug Fixes
+
+* pass the ready domain to the domain wait's poller.onStop ([7410967](https://github.com/heroku/heroku-sdk/commit/7410967d7a12825f78ad9fc8744b515ab9f162e1))
+
 ## [0.16.1](https://github.com/heroku/heroku-sdk/compare/sdk-v0.16.0...sdk-v0.16.1) (2026-12-02)
 
 
