@@ -53,8 +53,13 @@ export class SniEndpointAmbiguousError extends Error {
   public readonly id = 'multiple_matches'
   public readonly statusCode = 422
 
-  constructor(public readonly appIdentity: string, public readonly matches: SniEndpoint[]) {
-    super(`${appIdentity} has ${matches.length} SSL certificates (${matches.map(e => e.name).join(', ')}); select one by name.`)
+  /**
+   * @param appIdentity the app the endpoints belong to
+   * @param matches the app's SNI endpoints
+   * @param remedy what to do instead; defaults to "select one by name."
+   */
+  constructor(public readonly appIdentity: string, public readonly matches: SniEndpoint[], remedy = 'select one by name.') {
+    super(`${appIdentity} has ${matches.length} SSL certificates (${matches.map(e => e.name).join(', ')}); ${remedy}`)
     this.name = 'SniEndpointAmbiguousError'
   }
 
