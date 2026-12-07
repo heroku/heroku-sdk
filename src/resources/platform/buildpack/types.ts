@@ -38,12 +38,20 @@ type RemoveBuildpackSelector
     | {buildpack?: never; index: number}
 
 export type RemoveBuildpackOptions = BuildpackMutationOptions & RemoveBuildpackSelector & {
-  /** Check legacy buildpack config vars after clearing the last installation. Defaults to true. */
+  /**
+   * Check legacy buildpack config vars after clearing the last installation. Defaults to true.
+   * This lookup runs after the buildpack update succeeds; if it fails, the operation rejects even
+   * though the update may have taken effect, so retrying may be unsafe.
+   */
   checkConfigVars?: boolean
 }
 
 export type ClearBuildpacksOptions = {
-  /** Check legacy buildpack config vars after the update. Defaults to true. */
+  /**
+   * Check legacy buildpack config vars after the update. Defaults to true.
+   * This lookup runs after the buildpack update succeeds; if it fails, the operation rejects even
+   * though the update may have taken effect, so retrying may be unsafe.
+   */
   checkConfigVars?: boolean
   signal?: AbortSignal
 }

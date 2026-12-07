@@ -69,6 +69,28 @@ describe('listBuildpacks', () => {
     expect(platform.app.info).not.toHaveBeenCalled()
   })
 
+  it('strips classic buildpack URNs without mutating the source response', async () => {
+    const configured = Object.freeze([
+      Object.freeze({buildpack: Object.freeze({name: 'Ruby', url: 'urn:buildpack:heroku/ruby'}), ordinal: 2}),
+      Object.freeze({buildpack: Object.freeze({}), ordinal: 4}),
+    ]) as unknown as BuildpackInstallation[]
+    const firstInstallation = configured[0]
+    const firstBuildpack = configured[0].buildpack
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue(configured)})
+
+    const result = await listBuildpacks(ctx, 'example-app', {generation: 'classic'})
+
+    expect(result).toEqual([
+      {buildpack: {name: 'Ruby', url: 'heroku/ruby'}, ordinal: 2},
+      {buildpack: {}, ordinal: 4},
+    ])
+    expect(result).not.toBe(configured)
+    expect(result[0]).not.toBe(firstInstallation)
+    expect(result[0].buildpack).not.toBe(firstBuildpack)
+    expect(configured[0].buildpack.url).toBe('urn:buildpack:heroku/ruby')
+    expect('url' in result[1].buildpack).toBe(false)
+  })
+
   it('detects Fir generation from app info when generation is omitted', async () => {
     const {ctx, platform} = buildCtx({
       appInfo: vi.fn().mockResolvedValue({generation: 'fir'}),
@@ -100,6 +122,26 @@ describe('listBuildpacks', () => {
     expect(platform.withOptions).toHaveBeenCalledExactlyOnceWith({headers: {Range: 'version ..; max=10, order=desc'}})
     expect(releaseList).toHaveBeenCalledExactlyOnceWith('example-app')
     expect(ociImageInfo).toHaveBeenCalledExactlyOnceWith('example-app', 'image-id')
+  })
+
+  it('strips Fir buildpack URNs without mutating release or image responses', async () => {
+    const releases = Object.freeze([
+      Object.freeze({id: 'release-id', oci_image: Object.freeze({id: 'image-id'})}),
+    ])
+    const imageBuildpack = Object.freeze({id: 'urn:buildpack:heroku/ruby'})
+    const image = Object.freeze({buildpacks: Object.freeze([imageBuildpack])})
+    const images = Object.freeze([image])
+    const releaseList = vi.fn().mockResolvedValue(releases)
+    const ociImageInfo = vi.fn().mockResolvedValue(images)
+    const {ctx} = buildCtx({ociImageInfo, releaseList})
+
+    const result = await listBuildpacks(ctx, 'example-app', {generation: 'fir'})
+
+    expect(result).toEqual([{buildpack: {url: 'heroku/ruby'}, ordinal: 0}])
+    expect(result).not.toBe(images)
+    expect(result[0].buildpack).not.toBe(imageBuildpack)
+    expect(imageBuildpack.id).toBe('urn:buildpack:heroku/ruby')
+    expect(releases[0].oci_image.id).toBe('image-id')
   })
 
   it.each([
