@@ -1,0 +1,40 @@
+import type {
+  App,
+  BuildpackInstallation,
+  OciImage,
+  Release,
+} from '@heroku/types/3.sdk'
+
+import type {ResourceCtx} from '../../../core/extend-resource.js'
+import type {BuildpackListOptions} from './types.js'
+
+import {configuredPlatform} from './internal.js'
+
+const FIR_RELEASE_RANGE = 'version ..; max=10, order=desc'
+
+export async function listBuildpacks(
+  ctx: Pick<ResourceCtx, 'operationSignal' | 'platform'>,
+  appIdentity: string,
+  options: BuildpackListOptions = {},
+): Promise<BuildpackInstallation[]> {
+  const platform = configuredPlatform(ctx, options.signal)
+  const generation = options.generation ?? ((await platform.app.info(appIdentity) as App).generation === 'fir' ? 'fir' : 'classic')
+  if (generation === 'classic') return platform.buildpackInstallation.list(appIdentity)
+
+  const releases = await platform.withOptions({headers: {Range: FIR_RELEASE_RANGE}}).release.list(appIdentity) as Release[]
+  const imageIdentity = releases[0]?.oci_image?.id
+  if (!imageIdentity) return []
+
+  const images = await platform.ociImage.info(appIdentity, imageIdentity) as OciImage[]
+  const image = images[0]
+  if (image !== undefined) return image.buildpacks.map((buildpack, ordinal) => {
+    const identity = buildpack.id || buildpack.homepage
+    const url = typeof identity === 'string' ? identity.replace(/^urn:buildpack:/, '') : undefined
+    return {
+      buildpack: url === undefined ? {} : {url},
+      ordinal,
+    }
+  })
+
+  return []
+}
