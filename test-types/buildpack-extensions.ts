@@ -5,8 +5,11 @@ import {HerokuSDK} from '@heroku/sdk'
 import * as platformExtensions from '@heroku/sdk/extensions/platform'
 import {
   type AddBuildpackOptions,
+  BuildpackAlreadySetError,
   buildpackExtensions,
+  BuildpackIndexOutOfRangeError,
   type BuildpackListOptions,
+  BuildpackNotFoundError,
   type ClearBuildpacksResult,
   type RemoveBuildpackOptions,
   type RemoveBuildpackResult,
@@ -23,6 +26,8 @@ function expectType<T extends true>(): T {
 const installations: readonly BuildpackInstallation[] = []
 const addOptions: AddBuildpackOptions = {buildpack: 'https://example.test/buildpack', installations}
 const listOptions: BuildpackListOptions = {generation: 'fir'}
+// @ts-expect-error generation must use platform generation names
+const invalidGeneration: BuildpackListOptions = {generation: 'classic'}
 const removeByIndex: RemoveBuildpackOptions = {index: 0}
 const removeByBuildpack: RemoveBuildpackOptions = {buildpack: 'https://example.test/buildpack'}
 // @ts-expect-error remove requires exactly one selector
@@ -48,6 +53,10 @@ void removeByIndex
 void removeByBuildpack
 void removeWithoutSelector
 void removeWithBothSelectors
+void invalidGeneration
+void BuildpackAlreadySetError
+void BuildpackIndexOutOfRangeError
+void BuildpackNotFoundError
 
 // The new bundle is part of the curated platform extensions entry point.
 void expectType<Equal<typeof platformExtensions.buildpackExtensions, typeof buildpackExtensions>>()

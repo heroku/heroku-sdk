@@ -17,9 +17,12 @@ export {
 export {
   addBuildpack,
   type AddBuildpackOptions,
+  BuildpackAlreadySetError,
   type BuildpackConfigVarWarning,
   buildpackExtensions,
+  BuildpackIndexOutOfRangeError,
   type BuildpackListOptions,
+  BuildpackNotFoundError,
   clearBuildpacks,
   type ClearBuildpacksOptions,
   type ClearBuildpacksResult,

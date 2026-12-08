@@ -4,6 +4,7 @@ import type {ResourceCtx} from '../../../core/extend-resource.js'
 import type {BuildpackConfigVarWarning} from './types.js'
 
 import {combineSignals, withSignal} from '../../../core/with-signal.js'
+import {BuildpackAlreadySetError, BuildpackIndexOutOfRangeError} from './errors.js'
 
 export type BuildpackMutationContext = Pick<ResourceCtx, 'operationSignal' | 'platform'>
 
@@ -24,10 +25,16 @@ export async function getConfiguredInstallations(
   const source = installations === undefined
     ? await platform.buildpackInstallation.list(appIdentity)
     : installations
-  return source.map(item => ({...item, buildpack: {...item.buildpack}}))
+  return source.map(item => ({
+    ...item,
+    buildpack: {
+      ...item.buildpack,
+      ...(typeof item.buildpack?.url === 'string' ? {url: stripBuildpackUrn(item.buildpack.url)} : {}),
+    },
+  }))
 }
 
-export function updateInstallations(
+export async function updateInstallations(
   platform: ResourceCtx['platform'],
   appIdentity: string,
   installations: readonly BuildpackInstallation[],
@@ -38,10 +45,24 @@ export function updateInstallations(
       throw new Error(`Buildpack at index ${index} has no usable URL.`)
     }
 
-    return {buildpack: url}
+    const normalizedUrl = stripBuildpackUrn(url)
+    if (!normalizedUrl.trim()) {
+      throw new Error(`Buildpack at index ${index} has no usable URL.`)
+    }
+
+    return {buildpack: normalizedUrl}
   })
 
-  return platform.withOptions({headers: {Range: ''}}).buildpackInstallation.update(appIdentity, {updates})
+  const updated = await platform.withOptions({headers: {Range: ''}}).buildpackInstallation.update(appIdentity, {updates})
+  return updated.map(installation => ({
+    ...installation,
+    buildpack: {
+      ...installation.buildpack,
+      ...(typeof installation.buildpack?.url === 'string'
+        ? {url: stripBuildpackUrn(installation.buildpack.url)}
+        : {}),
+    },
+  }))
 }
 
 export async function checkBuildpackConfigVars(
@@ -66,6 +87,7 @@ export function buildpackMatches(installation: BuildpackInstallation, identity: 
   const sought = stripBuildpackUrn(identity)
   const url = installation.buildpack?.url
   const name = installation.buildpack?.name
+  // Some configured records expose the buildpack identity in name rather than URL.
   return (typeof url === 'string' && stripBuildpackUrn(url) === sought)
     || (typeof name === 'string' && stripBuildpackUrn(name) === sought)
 }
@@ -82,14 +104,18 @@ export function assertNotDuplicate(
 
   if (duplicate) {
     const displayIdentity = originalBuildpack ?? buildpack
-    throw new Error(`The buildpack ${displayIdentity} is already set on your app.`)
+    throw new BuildpackAlreadySetError(displayIdentity)
+  }
+}
+
+export function assertValidIndex(index: number): void {
+  if (!Number.isInteger(index) || index < 0) {
+    throw new BuildpackIndexOutOfRangeError(index)
   }
 }
 
 export function validateInsertionIndex(index: number, length: number): number {
-  if (!Number.isInteger(index) || index < 0) {
-    throw new Error(`Buildpack index ${index} is out of range.`)
-  }
+  assertValidIndex(index)
 
   return Math.min(index, length)
 }

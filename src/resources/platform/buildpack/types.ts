@@ -1,14 +1,20 @@
 import type {BuildpackInstallation} from '@heroku/types/3.sdk'
 
+import type {GenerationKind} from '../app/index.js'
+
 export type BuildpackConfigVarWarning = 'BUILDPACK_URL' | 'LANGUAGE_PACK_URL'
 
 export type BuildpackListOptions = {
-  generation?: 'classic' | 'fir'
+  generation?: GenerationKind
   signal?: AbortSignal
 }
 
 type BuildpackMutationOptions = {
-  /** A configured installation snapshot. When supplied, no list request is made. */
+  /**
+   * A snapshot of classic configured installations for add/set/remove. These operations
+   * read-modify-write the full list with no concurrency guard; supplying an older snapshot widens
+   * the window for overwriting changes. When supplied, no list request is made.
+   */
   installations?: readonly BuildpackInstallation[]
   signal?: AbortSignal
 }
@@ -44,6 +50,7 @@ export type RemoveBuildpackOptions = BuildpackMutationOptions & RemoveBuildpackS
   checkConfigVars?: boolean
 }
 
+/** Clears configured buildpack installations using the classic installation endpoint. */
 export type ClearBuildpacksOptions = {
   /**
    * Check legacy buildpack config vars after the update. Defaults to true.

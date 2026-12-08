@@ -1,6 +1,7 @@
 import type {ResourceCtx} from '../../../core/extend-resource.js'
 import type {RemoveBuildpackOptions, RemoveBuildpackResult} from './types.js'
 
+import {BuildpackIndexOutOfRangeError, BuildpackNotFoundError} from './errors.js'
 import {
   buildpackMatches, checkBuildpackConfigVars, configuredPlatform, getConfiguredInstallations, updateInstallations,
 } from './internal.js'
@@ -14,15 +15,19 @@ export async function removeBuildpack(
     throw new Error('Specify exactly one of index or buildpack.')
   }
 
+  if (options.index !== undefined && (!Number.isInteger(options.index) || options.index < 0)) {
+    throw new BuildpackIndexOutOfRangeError(options.index)
+  }
+
   const platform = configuredPlatform(ctx, options.signal)
   const installations = await getConfiguredInstallations(platform, appIdentity, options.installations)
   let index: number
   if (options.index === undefined) {
     index = installations.findIndex(installation => buildpackMatches(installation, options.buildpack))
-    if (index < 0) throw new Error('Buildpack not found. Nothing was removed.')
+    if (index < 0) throw new BuildpackNotFoundError(options.buildpack)
   } else {
-    if (!Number.isInteger(options.index) || options.index < 0 || options.index >= installations.length) {
-      throw new Error(`Buildpack index ${options.index} is out of range.`)
+    if (options.index >= installations.length) {
+      throw new BuildpackIndexOutOfRangeError(options.index, installations.length)
     }
 
     index = options.index

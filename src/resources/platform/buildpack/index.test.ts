@@ -8,6 +8,7 @@ import {
 import type {ResourceCtx} from '../../../core/extend-resource.js'
 
 import {HerokuSDK} from '../../../core/heroku-sdk.js'
+import {BuildpackAlreadySetError, BuildpackIndexOutOfRangeError, BuildpackNotFoundError} from './errors.js'
 import {
   addBuildpack, buildpackExtensions, clearBuildpacks, listBuildpacks, removeBuildpack, setBuildpack,
 } from './index.js'
@@ -57,6 +58,7 @@ describe('listBuildpacks', () => {
 
     await expect(listBuildpacks(ctx, 'example-app')).resolves.toEqual(configured)
     expect(platform.app.info).toHaveBeenCalledExactlyOnceWith('example-app')
+    expect(platform.withHeaders).toHaveBeenCalledExactlyOnceWith({Accept: 'application/vnd.heroku+json; version=3.sdk'})
     expect(platform.buildpackInstallation.list).toHaveBeenCalledExactlyOnceWith('example-app')
     expect(platform.release.list).not.toHaveBeenCalled()
   })
@@ -65,7 +67,7 @@ describe('listBuildpacks', () => {
     const configured = [installation('https://example.test/a')]
     const {ctx, platform} = buildCtx({buildpackList: vi.fn().mockResolvedValue(configured)})
 
-    await expect(listBuildpacks(ctx, 'example-app', {generation: 'classic'})).resolves.toEqual(configured)
+    await expect(listBuildpacks(ctx, 'example-app', {generation: 'cedar'})).resolves.toEqual(configured)
     expect(platform.app.info).not.toHaveBeenCalled()
   })
 
@@ -78,7 +80,7 @@ describe('listBuildpacks', () => {
     const firstBuildpack = configured[0].buildpack
     const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue(configured)})
 
-    const result = await listBuildpacks(ctx, 'example-app', {generation: 'classic'})
+    const result = await listBuildpacks(ctx, 'example-app', {generation: 'cedar'})
 
     expect(result).toEqual([
       {buildpack: {name: 'Ruby', url: 'heroku/ruby'}, ordinal: 2},
@@ -171,7 +173,7 @@ describe('listBuildpacks', () => {
     const configured = [installation(undefined, 4)]
     const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue(configured)})
 
-    const result = await listBuildpacks(ctx, 'example-app', {generation: 'classic'})
+    const result = await listBuildpacks(ctx, 'example-app', {generation: 'cedar'})
 
     expect(result).toEqual(configured)
     expect(JSON.stringify(result)).toBe('[{"buildpack":{},"ordinal":4}]')
@@ -191,6 +193,20 @@ describe('listBuildpacks', () => {
 })
 
 describe('addBuildpack and setBuildpack', () => {
+  it('normalizes URNs in mutation update requests and responses', async () => {
+    const buildpackUpdate = vi.fn().mockResolvedValue([installation('urn:buildpack:heroku/nodejs')])
+    const {ctx} = buildCtx({
+      buildpackList: vi.fn().mockResolvedValue([installation('urn:buildpack:heroku/ruby')]),
+      buildpackUpdate,
+    })
+
+    await expect(addBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/nodejs'}))
+      .resolves.toEqual([installation('heroku/nodejs')])
+    expect(buildpackUpdate).toHaveBeenCalledExactlyOnceWith('example-app', {
+      updates: [{buildpack: 'heroku/ruby'}, {buildpack: 'https://example.test/nodejs'}],
+    })
+  })
+
   it('adds at the end when index is omitted', async () => {
     const current = [installation('https://example.test/a', 0)]
     const updated = [...current, installation('https://example.test/b', 1)]
@@ -276,7 +292,7 @@ describe('addBuildpack and setBuildpack', () => {
     await expect(addBuildpack(ctx, 'example-app', {
       buildpack: 'https://registry.example.test/hone/test.tgz',
       originalBuildpack: 'hone/test',
-    })).rejects.toThrow('The buildpack hone/test is already set on your app.')
+    })).rejects.toBeInstanceOf(BuildpackAlreadySetError)
     expect(buildpackUpdate).not.toHaveBeenCalled()
   })
 
@@ -290,7 +306,7 @@ describe('addBuildpack and setBuildpack', () => {
     await expect(setBuildpack(ctx, 'example-app', {
       buildpack: 'https://registry.example.test/hone/test.tgz',
       originalBuildpack: 'hone/test',
-    })).rejects.toThrow('The buildpack hone/test is already set on your app.')
+    })).rejects.toBeInstanceOf(BuildpackAlreadySetError)
     expect(buildpackUpdate).not.toHaveBeenCalled()
   })
 
@@ -395,6 +411,33 @@ describe('removeBuildpack and clearBuildpacks', () => {
     expect(buildpackUpdate).toHaveBeenCalledExactlyOnceWith('example-app', {updates: []})
   })
 
+  it('throws a typed not-found error when removal identity is absent', async () => {
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([installation('https://example.test/a')])})
+
+    await expect(removeBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/missing'}))
+      .rejects.toBeInstanceOf(BuildpackNotFoundError)
+  })
+
+  it('rejects invalid add/set indexes before reading configured installations', async () => {
+    const buildpackList = vi.fn()
+    const {ctx} = buildCtx({buildpackList})
+
+    await expect(addBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/a', index: -1}))
+      .rejects.toBeInstanceOf(BuildpackIndexOutOfRangeError)
+    await expect(setBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/a', index: Number.NaN}))
+      .rejects.toBeInstanceOf(BuildpackIndexOutOfRangeError)
+    expect(buildpackList).not.toHaveBeenCalled()
+  })
+
+  it('rejects invalid remove indexes before reading configured installations', async () => {
+    const buildpackList = vi.fn()
+    const {ctx} = buildCtx({buildpackList})
+
+    await expect(removeBuildpack(ctx, 'example-app', {index: -1}))
+      .rejects.toBeInstanceOf(BuildpackIndexOutOfRangeError)
+    expect(buildpackList).not.toHaveBeenCalled()
+  })
+
   it('requires exactly one remove selector, counts zero as supplied, and errors on out-of-range offsets', async () => {
     const buildpackUpdate = vi.fn()
     const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([installation('https://example.test/a')]), buildpackUpdate})
@@ -404,7 +447,7 @@ describe('removeBuildpack and clearBuildpacks', () => {
     // @ts-expect-error index and buildpack selectors are mutually exclusive
     await expect(removeBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/a', index: 0}))
       .rejects.toThrow('Specify exactly one of index or buildpack.')
-    await expect(removeBuildpack(ctx, 'example-app', {index: 2})).rejects.toThrow('Buildpack index 2 is out of range.')
+    await expect(removeBuildpack(ctx, 'example-app', {index: 2})).rejects.toBeInstanceOf(BuildpackIndexOutOfRangeError)
     expect(buildpackUpdate).not.toHaveBeenCalled()
   })
 
@@ -518,7 +561,7 @@ describe('buildpackExtensions transport', () => {
 
       if (request.method === 'PUT' && request.url.endsWith('/buildpack-installations')) {
         putBodies.push(await request.clone().text())
-        return Response.json([{buildpack: {url: 'https://example.test/ruby'}, ordinal: 0}])
+        return Response.json([{buildpack: {url: 'urn:buildpack:heroku/ruby'}, ordinal: 0}])
       }
 
       throw new Error(`Unexpected request: ${request.method} ${request.url}`)
@@ -530,7 +573,8 @@ describe('buildpackExtensions transport', () => {
     ])
     const controller = new AbortController()
     const {signal} = controller
-    await sdk.platform.buildpack.add('example-app', {buildpack: 'https://example.test/ruby', signal})
+    await expect(sdk.platform.buildpack.add('example-app', {buildpack: 'https://example.test/ruby', signal}))
+      .resolves.toEqual([{buildpack: {url: 'heroku/ruby'}, ordinal: 0}])
 
     expect(requests[3].signal?.aborted).toBe(false)
     controller.abort()
@@ -553,5 +597,65 @@ describe('buildpackExtensions transport', () => {
     ])
     expect(JSON.parse(putBodies[0])).toEqual({updates: [{buildpack: 'https://example.test/ruby'}]})
     expect(requests.filter(request => request.url.endsWith('/releases'))).toHaveLength(1)
+  })
+
+  it('registers set, remove, and clear methods through HerokuSDK', async () => {
+    const requests: Request[] = []
+    vi.stubGlobal('fetch', vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init)
+      requests.push(request)
+      const {pathname} = new URL(request.url)
+      if (request.method === 'GET' && pathname.endsWith('/buildpack-installations')) {
+        return Response.json([{buildpack: {url: 'urn:buildpack:heroku/ruby'}, ordinal: 0}])
+      }
+
+      if (request.method === 'PUT' && pathname.endsWith('/buildpack-installations')) {
+        const body = await request.clone().json() as {updates: unknown[]}
+        return Response.json(body.updates.length === 0
+          ? []
+          : [{buildpack: {url: 'urn:buildpack:heroku/nodejs'}, ordinal: 0}])
+      }
+
+      if (request.method === 'GET' && pathname.endsWith('/config-vars')) return Response.json({})
+      throw new Error(`Unexpected request: ${request.method} ${request.url}`)
+    }))
+
+    const sdk = new HerokuSDK({clientOptions: {token: 'test-token'}, extensions: [buildpackExtensions] as const})
+    await expect(sdk.platform.buildpack.set('example-app', {buildpack: 'https://example.test/nodejs'}))
+      .resolves.toEqual([{buildpack: {url: 'heroku/nodejs'}, ordinal: 0}])
+    await expect(sdk.platform.buildpack.remove('example-app', {index: 0}))
+      .resolves.toEqual({cleared: true, installations: []})
+    await expect(sdk.platform.buildpack.clear('example-app')).resolves.toEqual({})
+
+    expect(requests.map(({method, url}) => [method, new URL(url).pathname])).toEqual([
+      ['GET', '/apps/example-app/buildpack-installations'],
+      ['PUT', '/apps/example-app/buildpack-installations'],
+      ['GET', '/apps/example-app/buildpack-installations'],
+      ['PUT', '/apps/example-app/buildpack-installations'],
+      ['GET', '/apps/example-app/config-vars'],
+      ['PUT', '/apps/example-app/buildpack-installations'],
+      ['GET', '/apps/example-app/config-vars'],
+    ])
+  })
+
+  it('preserves typed SDK errors through the registered extension', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof globalThis.fetch>(async input => {
+      const request = input instanceof Request ? input : new Request(input)
+      if (request.method === 'GET' && request.url.endsWith('/buildpack-installations')) {
+        return Response.json([{buildpack: {url: 'https://example.test/ruby'}, ordinal: 0}])
+      }
+
+      throw new Error(`Unexpected request: ${request.method} ${request.url}`)
+    }))
+
+    const sdk = new HerokuSDK({clientOptions: {token: 'test-token'}, extensions: [buildpackExtensions] as const})
+    await expect(sdk.platform.buildpack.add('example-app', {
+      buildpack: 'https://example.test/ruby',
+      originalBuildpack: 'heroku/ruby',
+    })).rejects.toBeInstanceOf(BuildpackAlreadySetError)
+    await expect(sdk.platform.buildpack.remove('example-app', {buildpack: 'https://example.test/missing'}))
+      .rejects.toBeInstanceOf(BuildpackNotFoundError)
+    await expect(sdk.platform.buildpack.remove('example-app', {index: 2}))
+      .rejects.toBeInstanceOf(BuildpackIndexOutOfRangeError)
   })
 })

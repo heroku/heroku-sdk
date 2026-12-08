@@ -11,6 +11,7 @@ import {setBuildpack} from './set.js'
 
 export {addBuildpack} from './add.js'
 export {clearBuildpacks} from './clear.js'
+export {BuildpackAlreadySetError, BuildpackIndexOutOfRangeError, BuildpackNotFoundError} from './errors.js'
 export {listBuildpacks} from './list.js'
 export {removeBuildpack} from './remove.js'
 export {setBuildpack} from './set.js'

@@ -1,13 +1,9 @@
-import type {
-  App,
-  BuildpackInstallation,
-  OciImage,
-  Release,
-} from '@heroku/types/3.sdk'
+import type {BuildpackInstallation, OciImage, Release} from '@heroku/types/3.sdk'
 
 import type {ResourceCtx} from '../../../core/extend-resource.js'
 import type {BuildpackListOptions} from './types.js'
 
+import {getGeneration} from '../app/index.js'
 import {configuredPlatform, stripBuildpackUrn} from './internal.js'
 
 const FIR_RELEASE_RANGE = 'version ..; max=10, order=desc'
@@ -18,8 +14,8 @@ export async function listBuildpacks(
   options: BuildpackListOptions = {},
 ): Promise<BuildpackInstallation[]> {
   const platform = configuredPlatform(ctx, options.signal)
-  const generation = options.generation ?? ((await platform.app.info(appIdentity) as App).generation === 'fir' ? 'fir' : 'classic')
-  if (generation === 'classic') {
+  const generation = options.generation ?? (await getGeneration({platform}, appIdentity) ?? 'cedar')
+  if (generation !== 'fir') {
     const installations = await platform.buildpackInstallation.list(appIdentity)
     return installations.map(installation => ({
       ...installation,

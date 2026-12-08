@@ -4,7 +4,7 @@ import type {ResourceCtx} from '../../../core/extend-resource.js'
 import type {SetBuildpackOptions} from './types.js'
 
 import {
-  assertNotDuplicate, configuredPlatform, getConfiguredInstallations, updateInstallations, validateInsertionIndex,
+  assertNotDuplicate, assertValidIndex, configuredPlatform, getConfiguredInstallations, updateInstallations, validateInsertionIndex,
 } from './internal.js'
 
 export async function setBuildpack(
@@ -12,9 +12,11 @@ export async function setBuildpack(
   appIdentity: string,
   options: SetBuildpackOptions,
 ): Promise<BuildpackInstallation[]> {
+  const requestedIndex = options.index ?? 0
+  assertValidIndex(requestedIndex)
   const platform = configuredPlatform(ctx, options.signal)
   const installations = await getConfiguredInstallations(platform, appIdentity, options.installations)
-  const index = validateInsertionIndex(options.index ?? 0, installations.length)
+  const index = validateInsertionIndex(requestedIndex, installations.length)
   assertNotDuplicate(installations, options.buildpack, options.originalBuildpack)
 
   if (index === installations.length) {
