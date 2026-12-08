@@ -115,7 +115,7 @@ describe('listBuildpacks', () => {
     const {ctx, platform} = buildCtx({ociImageInfo, releaseList})
 
     await expect(listBuildpacks(ctx, 'example-app', {generation: 'fir'})).resolves.toEqual([
-      {buildpack: {url: 'heroku/ruby'}, ordinal: 0},
+      {buildpack: {name: 'urn:buildpack:heroku/ruby', url: 'heroku/ruby'}, ordinal: 0},
       {buildpack: {url: 'https://example.test/node'}, ordinal: 1},
     ])
     expect(platform.app.info).not.toHaveBeenCalled()
@@ -137,7 +137,9 @@ describe('listBuildpacks', () => {
 
     const result = await listBuildpacks(ctx, 'example-app', {generation: 'fir'})
 
-    expect(result).toEqual([{buildpack: {url: 'heroku/ruby'}, ordinal: 0}])
+    expect(result).toEqual([{
+      buildpack: {name: 'urn:buildpack:heroku/ruby', url: 'heroku/ruby'}, ordinal: 0,
+    }])
     expect(result).not.toBe(images)
     expect(result[0].buildpack).not.toBe(imageBuildpack)
     expect(imageBuildpack.id).toBe('urn:buildpack:heroku/ruby')
@@ -435,7 +437,7 @@ describe('removeBuildpack and clearBuildpacks', () => {
 
     await expect(removeBuildpack(ctx, 'example-app', {index: 0})).resolves.toEqual({
       cleared: true,
-      configVarWarning: 'The BUILDPACK_URL config var is still set and will be used for the next release',
+      configVarWarning: 'BUILDPACK_URL',
       installations: [],
     })
     expect(configVarInfo).toHaveBeenCalledExactlyOnceWith('example-app')
@@ -457,7 +459,7 @@ describe('removeBuildpack and clearBuildpacks', () => {
     const {ctx} = buildCtx({buildpackUpdate, configVarInfo})
 
     await expect(clearBuildpacks(ctx, 'example-app')).resolves.toEqual({
-      configVarWarning: 'The LANGUAGE_PACK_URL config var is still set and will be used for the next release',
+      configVarWarning: 'LANGUAGE_PACK_URL',
     })
     expect(buildpackUpdate).toHaveBeenCalledExactlyOnceWith('example-app', {updates: []})
     expect(configVarInfo).toHaveBeenCalledExactlyOnceWith('example-app')
@@ -524,7 +526,7 @@ describe('buildpackExtensions transport', () => {
 
     const sdk = new HerokuSDK({clientOptions: {token: 'test-token'}, extensions: [buildpackExtensions] as const})
     await expect(sdk.platform.buildpack.list('example-app', {generation: 'fir'})).resolves.toEqual([
-      {buildpack: {url: 'heroku/ruby'}, ordinal: 0},
+      {buildpack: {name: 'urn:buildpack:heroku/ruby', url: 'heroku/ruby'}, ordinal: 0},
     ])
     const controller = new AbortController()
     const {signal} = controller

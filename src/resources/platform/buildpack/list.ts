@@ -41,8 +41,12 @@ export async function listBuildpacks(
   if (image !== undefined) return image.buildpacks.map((buildpack, ordinal) => {
     const identity = buildpack.id || buildpack.homepage
     const url = typeof identity === 'string' ? stripBuildpackUrn(identity) : undefined
+    const name = typeof buildpack.id === 'string' && buildpack.id ? buildpack.id : undefined
     return {
-      buildpack: url === undefined ? {} : {url},
+      buildpack: {
+        ...(name === undefined ? {} : {name}),
+        ...(url === undefined ? {} : {url}),
+      },
       ordinal,
     }
   })

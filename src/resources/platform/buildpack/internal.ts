@@ -50,11 +50,11 @@ export async function checkBuildpackConfigVars(
 ): Promise<BuildpackConfigVarWarning | undefined> {
   const configVars = await platform.configVar.infoForApp(appIdentity) as ConfigVar
   if (configVars.BUILDPACK_URL) {
-    return 'The BUILDPACK_URL config var is still set and will be used for the next release'
+    return 'BUILDPACK_URL'
   }
 
   if (configVars.LANGUAGE_PACK_URL) {
-    return 'The LANGUAGE_PACK_URL config var is still set and will be used for the next release'
+    return 'LANGUAGE_PACK_URL'
   }
 }
 

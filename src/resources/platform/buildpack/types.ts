@@ -1,8 +1,6 @@
 import type {BuildpackInstallation} from '@heroku/types/3.sdk'
 
-export type BuildpackConfigVarWarning
-  = 'The BUILDPACK_URL config var is still set and will be used for the next release'
-  | 'The LANGUAGE_PACK_URL config var is still set and will be used for the next release'
+export type BuildpackConfigVarWarning = 'BUILDPACK_URL' | 'LANGUAGE_PACK_URL'
 
 export type BuildpackListOptions = {
   generation?: 'classic' | 'fir'
