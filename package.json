@@ -196,5 +196,10 @@
     "asn1js": "^4.0.0",
     "debug": "^4.4.0",
     "tldts": "^7.0.0"
+  },
+  "overrides": {
+    "@oclif/core": {
+      "minimatch": "^11.0.10"
+    }
   }
 }
