@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/heroku/heroku-sdk/compare/sdk-v0.17.0...sdk-v0.17.1) (2026-12-09)
+
+
+### Features
+
+* add buildpack resource extensions ([#230](https://github.com/heroku/heroku-sdk/issues/230)) ([18d1b9b](https://github.com/heroku/heroku-sdk/commit/18d1b9bdfecf9d95a132fcc1648c42b3313e1c00))
+
 ## [0.17.0](https://github.com/heroku/heroku-sdk/compare/sdk-v0.16.1...sdk-v0.17.0) (2026-12-04)
 
 
