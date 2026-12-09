@@ -66,6 +66,10 @@
       "types": "./dist/resources/platform/app-collaborator/index.d.ts",
       "default": "./dist/resources/platform/app-collaborator/index.js"
     },
+    "./resources/platform/buildpack": {
+      "types": "./dist/resources/platform/buildpack/index.d.ts",
+      "default": "./dist/resources/platform/buildpack/index.js"
+    },
     "./resources/platform/container": {
       "types": "./dist/resources/platform/container/index.d.ts",
       "default": "./dist/resources/platform/container/index.js"
@@ -143,6 +147,7 @@
       "default": "./dist/resources/data/transfer/index.js"
     },
     "./resources/data/internal/*": null,
+    "./resources/platform/buildpack/internal": null,
     "./resources/*": {
       "types": "./dist/resources/*.d.ts",
       "default": "./dist/resources/*.js"

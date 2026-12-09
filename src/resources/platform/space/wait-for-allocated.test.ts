@@ -82,6 +82,7 @@ function buildSpaceNat(overrides: Partial<SpaceNat> = {}): SpaceNat {
 describe('waitForAllocated', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.useRealTimers()
   })
 
   it('waits for the space to become allocated', async () => {
@@ -123,29 +124,27 @@ describe('waitForAllocated', () => {
   })
 
   it('respects timeout', async () => {
+    vi.useFakeTimers()
+
     const allocating = buildSpace({state: 'allocating'})
     const ctx = buildCtx({
       info: vi.fn().mockResolvedValue(allocating),
     })
 
-    try {
-      await waitForAllocated(ctx, 'my-space', {
-        intervalMs: WAIT_INTERVAL_MS,
-        timeoutMs: WAIT_INTERVAL_MS * 2,
-      })
-      expect.fail('Expected SpaceNotReadyError to be thrown')
-    } catch (error) {
-      expect(error).toBeInstanceOf(SpaceNotReadyError)
+    const result = waitForAllocated(ctx, 'my-space', {
+      intervalMs: WAIT_INTERVAL_MS,
+      timeoutMs: WAIT_INTERVAL_MS * 2,
+    }).catch((error: unknown) => error)
 
-      const e = error as SpaceNotReadyError
+    await vi.advanceTimersByTimeAsync(WAIT_INTERVAL_MS * 2)
+    const error = await result
 
-      expect(e.timeoutMs).toEqual(WAIT_INTERVAL_MS * 2)
-      expect(e.message).toEqual(`Timeout waiting for space ${allocating.name} to become allocated.`)
-      // depending on the speed of the test, we may have more calls, but we should have at least 2
-      // call 1: before loop starts
-      // call 2: first loop iteration
-      expect(vi.mocked(ctx.platform.space.info).mock.calls.length).toBeGreaterThanOrEqual(2)
-    }
+    expect(error).toBeInstanceOf(SpaceNotReadyError)
+    expect(error).toMatchObject({
+      message: `Timeout waiting for space ${allocating.name} to become allocated.`,
+      timeoutMs: WAIT_INTERVAL_MS * 2,
+    })
+    expect(vi.mocked(ctx.platform.space.info).mock.calls.length).toBeGreaterThanOrEqual(2)
   })
 
   it('attaches NAT info when includeNat is set', async () => {

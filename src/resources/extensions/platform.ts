@@ -15,6 +15,25 @@ export {
   appExtensions, type AppInfo, type DiffAppsOptions, type DiffRow, getOwner, isTeamOwned, type PipelineCouplingDetail,
 } from '../platform/app/index.js'
 export {
+  addBuildpack,
+  type AddBuildpackOptions,
+  BuildpackAlreadySetError,
+  type BuildpackConfigVarWarning,
+  buildpackExtensions,
+  BuildpackIndexOutOfRangeError,
+  type BuildpackListOptions,
+  BuildpackNotFoundError,
+  clearBuildpacks,
+  type ClearBuildpacksOptions,
+  type ClearBuildpacksResult,
+  listBuildpacks,
+  removeBuildpack,
+  type RemoveBuildpackOptions,
+  type RemoveBuildpackResult,
+  setBuildpack,
+  type SetBuildpackOptions,
+} from '../platform/buildpack/index.js'
+export {
   containerExtensions,
   type DockerReleasesBatchUpdateOpts,
   NotAContainerAppError,
