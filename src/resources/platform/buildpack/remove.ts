@@ -3,7 +3,8 @@ import type {RemoveBuildpackOptions, RemoveBuildpackResult} from './types.js'
 
 import {BuildpackIndexOutOfRangeError, BuildpackNotFoundError} from './errors.js'
 import {
-  buildpackMatches, checkBuildpackConfigVars, configuredPlatform, getConfiguredInstallations, updateInstallations,
+  assertValidIndex, buildpackMatches, checkBuildpackConfigVars, configuredPlatform, getConfiguredInstallations,
+  updateInstallations,
 } from './internal.js'
 
 export async function removeBuildpack(
@@ -15,9 +16,7 @@ export async function removeBuildpack(
     throw new Error('Specify exactly one of index or buildpack.')
   }
 
-  if (options.index !== undefined && (!Number.isInteger(options.index) || options.index < 0)) {
-    throw new BuildpackIndexOutOfRangeError(options.index)
-  }
+  if (options.index !== undefined) assertValidIndex(options.index)
 
   const platform = configuredPlatform(ctx, options.signal)
   const installations = await getConfiguredInstallations(platform, appIdentity, options.installations)

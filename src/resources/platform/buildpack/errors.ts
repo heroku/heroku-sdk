@@ -5,6 +5,10 @@ export class BuildpackAlreadySetError extends Error {
     super(`The buildpack ${buildpack} is already set on your app.`)
     this.name = 'BuildpackAlreadySetError'
   }
+
+  public get body() {
+    return {id: this.id, message: this.message}
+  }
 }
 
 export class BuildpackNotFoundError extends Error {
@@ -14,6 +18,10 @@ export class BuildpackNotFoundError extends Error {
     super('Buildpack not found. Nothing was removed.')
     this.name = 'BuildpackNotFoundError'
   }
+
+  public get body() {
+    return {id: this.id, message: this.message}
+  }
 }
 
 export class BuildpackIndexOutOfRangeError extends Error {
@@ -22,5 +30,9 @@ export class BuildpackIndexOutOfRangeError extends Error {
   constructor(public readonly index: number, public readonly length?: number) {
     super(`Buildpack index ${index} is out of range.`)
     this.name = 'BuildpackIndexOutOfRangeError'
+  }
+
+  public get body() {
+    return {id: this.id, message: this.message}
   }
 }

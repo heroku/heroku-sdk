@@ -17,6 +17,23 @@ export function configuredPlatform(
   return withSignal(ctx.platform, requestSignal)
 }
 
+/**
+ * Returns a copy of the installation with any `urn:buildpack:` prefix removed
+ * from `buildpack.url`. Used on every read and write path so all methods
+ * return the same shape.
+ */
+export function normalizeInstallation(installation: BuildpackInstallation): BuildpackInstallation {
+  return {
+    ...installation,
+    buildpack: {
+      ...installation.buildpack,
+      ...(typeof installation.buildpack?.url === 'string'
+        ? {url: stripBuildpackUrn(installation.buildpack.url)}
+        : {}),
+    },
+  }
+}
+
 export async function getConfiguredInstallations(
   platform: ResourceCtx['platform'],
   appIdentity: string,
@@ -25,13 +42,7 @@ export async function getConfiguredInstallations(
   const source = installations === undefined
     ? await platform.buildpackInstallation.list(appIdentity)
     : installations
-  return source.map(item => ({
-    ...item,
-    buildpack: {
-      ...item.buildpack,
-      ...(typeof item.buildpack?.url === 'string' ? {url: stripBuildpackUrn(item.buildpack.url)} : {}),
-    },
-  }))
+  return source.map(item => normalizeInstallation(item))
 }
 
 export async function updateInstallations(
@@ -54,15 +65,7 @@ export async function updateInstallations(
   })
 
   const updated = await platform.withOptions({headers: {Range: ''}}).buildpackInstallation.update(appIdentity, {updates})
-  return updated.map(installation => ({
-    ...installation,
-    buildpack: {
-      ...installation.buildpack,
-      ...(typeof installation.buildpack?.url === 'string'
-        ? {url: stripBuildpackUrn(installation.buildpack.url)}
-        : {}),
-    },
-  }))
+  return updated.map(installation => normalizeInstallation(installation))
 }
 
 export async function checkBuildpackConfigVars(

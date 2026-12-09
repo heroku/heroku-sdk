@@ -4,7 +4,7 @@ import type {ResourceCtx} from '../../../core/extend-resource.js'
 import type {BuildpackListOptions} from './types.js'
 
 import {getGeneration} from '../app/index.js'
-import {configuredPlatform, stripBuildpackUrn} from './internal.js'
+import {configuredPlatform, normalizeInstallation, stripBuildpackUrn} from './internal.js'
 
 const FIR_RELEASE_RANGE = 'version ..; max=10, order=desc'
 
@@ -17,15 +17,7 @@ export async function listBuildpacks(
   const generation = options.generation ?? (await getGeneration({platform}, appIdentity) ?? 'cedar')
   if (generation !== 'fir') {
     const installations = await platform.buildpackInstallation.list(appIdentity)
-    return installations.map(installation => ({
-      ...installation,
-      buildpack: {
-        ...installation.buildpack,
-        ...(typeof installation.buildpack?.url === 'string'
-          ? {url: stripBuildpackUrn(installation.buildpack.url)}
-          : {}),
-      },
-    }))
+    return installations.map(installation => normalizeInstallation(installation))
   }
 
   const releases = await platform.withOptions({headers: {Range: FIR_RELEASE_RANGE}}).release.list(appIdentity) as Release[]
