@@ -134,10 +134,7 @@ describe('waitForAllocated', () => {
     const result = waitForAllocated(ctx, 'my-space', {
       intervalMs: WAIT_INTERVAL_MS,
       timeoutMs: WAIT_INTERVAL_MS * 2,
-    }).then(
-      () => undefined,
-      (error: unknown) => error,
-    )
+    }).catch((error: unknown) => error)
 
     await vi.advanceTimersByTimeAsync(WAIT_INTERVAL_MS * 2)
     const error = await result
