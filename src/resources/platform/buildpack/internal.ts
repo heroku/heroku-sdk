@@ -50,10 +50,11 @@ export async function updateInstallations(
   appIdentity: string,
   installations: readonly BuildpackInstallation[],
 ) {
-  const updates = installations.map((item, index) => {
+  const updates = installations.map(item => {
     const normalizedUrl = usableUrl(item)
     if (normalizedUrl === undefined) {
-      throw new BuildpackNoUsableUrlError(index + 1)
+      // Unreachable: callers run assertRetainedUsableUrls and validate the new buildpack first.
+      throw new Error('Internal error: buildpack update contains a record without a usable URL.')
     }
 
     return {buildpack: normalizedUrl}
@@ -102,6 +103,13 @@ export async function checkBuildpackConfigVars(
 
 export function stripBuildpackUrn(identity: string): string {
   return identity.replace(/^urn:buildpack:/, '')
+}
+
+/** Rejects an empty or whitespace-only input before any platform request, so it cannot be stored. */
+export function assertBuildpackInput(buildpack: string): void {
+  if (typeof buildpack !== 'string' || !stripBuildpackUrn(buildpack).trim()) {
+    throw new Error('Buildpack must be a non-empty URL or buildpack identifier.')
+  }
 }
 
 export function buildpackMatches(installation: BuildpackInstallation, identity: string): boolean {

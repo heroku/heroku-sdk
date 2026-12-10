@@ -667,7 +667,7 @@ const healthy = () => installation('https://example.test/a', 0)
 const malformed = () => installation(undefined, 1)
 
 describe('retained usable URL checks report pre-change positions', () => {
-  it('reports the pre-change 1-based position for add at index 1 (not the post-splice index)', async () => {
+  it('reports the pre-change 1-based position for add at index 1 on [malformed, healthy]', async () => {
     const buildpackUpdate = vi.fn()
     const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([malformed(), healthy()]), buildpackUpdate})
 
@@ -718,6 +718,84 @@ describe('retained usable URL checks report pre-change positions', () => {
     expect(buildpackUpdate).not.toHaveBeenCalled()
   })
 
+  it('reports the pre-change position when add inserts before the malformed record (post-splice would be 3)', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([healthy(), malformed()]), buildpackUpdate})
+
+    const error = await addBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/new', index: 0})
+      .catch((error_: unknown) => error_)
+    expect(error).toBeInstanceOf(BuildpackNoUsableUrlError)
+    expect((error as BuildpackNoUsableUrlError).position).toBe(2)
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it('does not exclude the insertion slot: add at index 0 on [malformed, healthy] reports position 1', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([malformed(), healthy()]), buildpackUpdate})
+
+    const error = await addBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/new', index: 0})
+      .catch((error_: unknown) => error_)
+    expect((error as BuildpackNoUsableUrlError).position).toBe(1)
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it('reports the first malformed record when several are retained', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({
+      buildpackList: vi.fn().mockResolvedValue([healthy(), malformed(), healthy(), malformed()]),
+      buildpackUpdate,
+    })
+
+    const error = await addBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/new'})
+      .catch((error_: unknown) => error_)
+    expect((error as BuildpackNoUsableUrlError).position).toBe(2)
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['whitespace-only url', '   '],
+    ['bare urn prefix', 'urn:buildpack:'],
+  ])('treats a retained record with a %s as having no usable URL', async (_label, badUrl) => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({
+      buildpackList: vi.fn().mockResolvedValue([healthy(), installation(badUrl, 1)]),
+      buildpackUpdate,
+    })
+
+    const error = await setBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/new', index: 0})
+      .catch((error_: unknown) => error_)
+    expect((error as BuildpackNoUsableUrlError).position).toBe(2)
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it('reports the malformed position when remove selects a buildpack by name and a malformed record precedes it', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([malformed(), healthy()]), buildpackUpdate})
+
+    const error = await removeBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/a'})
+      .catch((error_: unknown) => error_)
+    expect(error).toBeInstanceOf(BuildpackNoUsableUrlError)
+    expect((error as BuildpackNoUsableUrlError).position).toBe(1)
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['add', '', (ctx: Pick<ResourceCtx, 'platform'>, buildpack: string) => addBuildpack(ctx, 'example-app', {buildpack})],
+    ['add', '   ', (ctx: Pick<ResourceCtx, 'platform'>, buildpack: string) => addBuildpack(ctx, 'example-app', {buildpack})],
+    ['add', 'urn:buildpack:', (ctx: Pick<ResourceCtx, 'platform'>, buildpack: string) => addBuildpack(ctx, 'example-app', {buildpack})],
+    ['set', '', (ctx: Pick<ResourceCtx, 'platform'>, buildpack: string) => setBuildpack(ctx, 'example-app', {buildpack, index: 0})],
+    ['set', '   ', (ctx: Pick<ResourceCtx, 'platform'>, buildpack: string) => setBuildpack(ctx, 'example-app', {buildpack, index: 0})],
+    ['set', 'urn:buildpack:', (ctx: Pick<ResourceCtx, 'platform'>, buildpack: string) => setBuildpack(ctx, 'example-app', {buildpack, index: 0})],
+  ])('rejects %s with buildpack %j before any platform request', async (_op, buildpack, run) => {
+    const buildpackList = vi.fn().mockResolvedValue([healthy()])
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({buildpackList, buildpackUpdate})
+
+    await expect(run(ctx, buildpack)).rejects.toThrow('Buildpack must be a non-empty URL or buildpack identifier.')
+    expect(buildpackList).not.toHaveBeenCalled()
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
   it('exposes a stable id, body, name, and position on BuildpackNoUsableUrlError', () => {
     const error = new BuildpackNoUsableUrlError(3)
     expect(error).toBeInstanceOf(Error)
@@ -727,6 +805,7 @@ describe('retained usable URL checks report pre-change positions', () => {
     expect(error.body).toEqual({
       id: 'no_usable_url',
       message: 'Buildpack at position 3 has no usable URL. Replace or remove it, then try again.',
+      position: 3,
     })
   })
 

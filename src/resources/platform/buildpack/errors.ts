@@ -37,7 +37,7 @@ export class BuildpackNoUsableUrlError extends Error {
   }
 
   public get body() {
-    return {id: this.id, message: this.message}
+    return {id: this.id, message: this.message, position: this.position}
   }
 }
 
