@@ -26,6 +26,12 @@ export type AddBuildpackOptions = BuildpackMutationOptions & {
   index?: number
   /** Original Registry slug, used only for duplicate identity checks and errors. */
   originalBuildpack?: string
+  /**
+   * Identity to match against installed url and name values for duplicate checks, in addition to
+   * `buildpack` and `originalBuildpack`. Use it when the caller knows an installed name-only record
+   * refers to the same buildpack (for example, the Platform slug for a URL input).
+   */
+  resolvedIdentity?: string
 }
 
 export type SetBuildpackOptions = BuildpackMutationOptions & {
@@ -35,6 +41,8 @@ export type SetBuildpackOptions = BuildpackMutationOptions & {
   index?: number
   /** Original Registry slug, used only for duplicate identity checks and errors. */
   originalBuildpack?: string
+  /** See `AddBuildpackOptions.resolvedIdentity`. */
+  resolvedIdentity?: string
 }
 
 type RemoveBuildpackSelector

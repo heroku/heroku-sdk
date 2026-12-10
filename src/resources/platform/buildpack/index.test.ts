@@ -8,7 +8,9 @@ import {
 import type {ResourceCtx} from '../../../core/extend-resource.js'
 
 import {HerokuSDK} from '../../../core/heroku-sdk.js'
-import {BuildpackAlreadySetError, BuildpackIndexOutOfRangeError, BuildpackNotFoundError} from './errors.js'
+import {
+  BuildpackAlreadySetError, BuildpackIndexOutOfRangeError, BuildpackNotFoundError, BuildpackNoUsableUrlError,
+} from './errors.js'
 import {
   addBuildpack, buildpackExtensions, clearBuildpacks, listBuildpacks, removeBuildpack, setBuildpack,
 } from './index.js'
@@ -349,7 +351,7 @@ describe('addBuildpack and setBuildpack', () => {
     })
 
     await expect(addBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/b'}))
-      .rejects.toThrow('Buildpack at index 1 has no usable URL.')
+      .rejects.toThrow('Buildpack at position 2 has no usable URL. Replace or remove it, then try again.')
     expect(buildpackUpdate).not.toHaveBeenCalled()
 
     await expect(setBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/repaired'})).resolves.toEqual([])
@@ -366,7 +368,7 @@ describe('addBuildpack and setBuildpack', () => {
     })
 
     await expect(addBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/new'}))
-      .rejects.toThrow('Buildpack at index 0 has no usable URL.')
+      .rejects.toThrow('Buildpack at position 1 has no usable URL. Replace or remove it, then try again.')
     expect(buildpackUpdate).not.toHaveBeenCalled()
   })
 
@@ -657,5 +659,130 @@ describe('buildpackExtensions transport', () => {
       .rejects.toBeInstanceOf(BuildpackNotFoundError)
     await expect(sdk.platform.buildpack.remove('example-app', {index: 2}))
       .rejects.toBeInstanceOf(BuildpackIndexOutOfRangeError)
+  })
+})
+
+// Position 2 (1-based) is the malformed record in the retained-URL cases below.
+const healthy = () => installation('https://example.test/a', 0)
+const malformed = () => installation(undefined, 1)
+
+describe('retained usable URL checks report pre-change positions', () => {
+  it('reports the pre-change 1-based position for add at index 1 (not the post-splice index)', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([malformed(), healthy()]), buildpackUpdate})
+
+    const error = await addBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/new', index: 1})
+      .catch((error_: unknown) => error_)
+    expect(error).toBeInstanceOf(BuildpackNoUsableUrlError)
+    expect((error as BuildpackNoUsableUrlError).position).toBe(1)
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it('reports the pre-change position for set at index 2 on a malformed record at position 2', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({
+      buildpackList: vi.fn().mockResolvedValue([healthy(), malformed(), installation('https://example.test/c', 2)]),
+      buildpackUpdate,
+    })
+
+    await expect(setBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/new', index: 2}))
+      .rejects.toThrow('Buildpack at position 2 has no usable URL. Replace or remove it, then try again.')
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it('excludes the slot that set replaces, so a malformed record being replaced does not block the change', async () => {
+    const buildpackUpdate = vi.fn().mockResolvedValue([])
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([healthy(), malformed()]), buildpackUpdate})
+
+    await expect(setBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/repaired', index: 1})).resolves.toEqual([])
+    expect(buildpackUpdate).toHaveBeenCalledExactlyOnceWith('example-app', {
+      updates: [{buildpack: 'https://example.test/a'}, {buildpack: 'https://example.test/repaired'}],
+    })
+  })
+
+  it('excludes the slot that remove deletes, so removing a malformed record succeeds without a PUT of it', async () => {
+    const buildpackUpdate = vi.fn().mockResolvedValue([healthy()])
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([healthy(), malformed()]), buildpackUpdate})
+
+    await expect(removeBuildpack(ctx, 'example-app', {index: 1})).resolves.toMatchObject({cleared: false})
+    expect(buildpackUpdate).toHaveBeenCalledExactlyOnceWith('example-app', {updates: [{buildpack: 'https://example.test/a'}]})
+  })
+
+  it('rejects remove at index 0 when a different malformed record remains at position 2', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([healthy(), malformed()]), buildpackUpdate})
+
+    const error = await removeBuildpack(ctx, 'example-app', {index: 0}).catch((error_: unknown) => error_)
+    expect(error).toBeInstanceOf(BuildpackNoUsableUrlError)
+    expect((error as BuildpackNoUsableUrlError).position).toBe(2)
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it('exposes a stable id, body, name, and position on BuildpackNoUsableUrlError', () => {
+    const error = new BuildpackNoUsableUrlError(3)
+    expect(error).toBeInstanceOf(Error)
+    expect(error.name).toBe('BuildpackNoUsableUrlError')
+    expect(error.id).toBe('no_usable_url')
+    expect(error.position).toBe(3)
+    expect(error.body).toEqual({
+      id: 'no_usable_url',
+      message: 'Buildpack at position 3 has no usable URL. Replace or remove it, then try again.',
+    })
+  })
+
+  it('keeps clear working with an empty list after retained checks were added', async () => {
+    const buildpackUpdate = vi.fn().mockResolvedValue([])
+    const {ctx} = buildCtx({buildpackUpdate})
+
+    await expect(clearBuildpacks(ctx, 'example-app', {checkConfigVars: false})).resolves.toEqual({})
+    expect(buildpackUpdate).toHaveBeenCalledExactlyOnceWith('example-app', {updates: []})
+  })
+})
+
+// A name-only installed record: the Platform identity is the slug, and the URL input does not match it by text.
+const nameOnly = () => installation('urn:buildpack:hone/test', 0, 'hone/test')
+const registryUrl = 'https://buildpack-registry.s3.amazonaws.com/buildpacks/hone/test.tgz'
+
+describe('duplicate detection with a caller-supplied resolved identity', () => {
+  it('rejects add of a URL input for an installed name-only record when resolvedIdentity matches it', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([nameOnly()]), buildpackUpdate})
+
+    await expect(addBuildpack(ctx, 'example-app', {buildpack: registryUrl, resolvedIdentity: 'hone/test'}))
+      .rejects.toThrow(BuildpackAlreadySetError)
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it('rejects set of a URL input for an installed name-only record when resolvedIdentity matches it', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({
+      buildpackList: vi.fn().mockResolvedValue([installation('https://example.test/a', 0), nameOnly()]),
+      buildpackUpdate,
+    })
+
+    await expect(setBuildpack(ctx, 'example-app', {buildpack: registryUrl, index: 0, resolvedIdentity: 'hone/test'}))
+      .rejects.toThrow(BuildpackAlreadySetError)
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it('pins that without resolvedIdentity a URL input does not match a name-only record (explicit SDK limit)', async () => {
+    const buildpackUpdate = vi.fn().mockResolvedValue([])
+    const {ctx} = buildCtx({buildpackList: vi.fn().mockResolvedValue([nameOnly()]), buildpackUpdate})
+
+    await expect(addBuildpack(ctx, 'example-app', {buildpack: registryUrl})).resolves.toEqual([])
+    expect(buildpackUpdate).toHaveBeenCalledExactlyOnceWith('example-app', {
+      updates: [{buildpack: 'hone/test'}, {buildpack: registryUrl}],
+    })
+  })
+
+  it('still rejects a duplicate by URL when resolvedIdentity is absent', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({
+      buildpackList: vi.fn().mockResolvedValue([installation('https://example.test/a', 0)]),
+      buildpackUpdate,
+    })
+
+    await expect(addBuildpack(ctx, 'example-app', {buildpack: 'https://example.test/a'})).rejects.toThrow(BuildpackAlreadySetError)
+    expect(buildpackUpdate).not.toHaveBeenCalled()
   })
 })

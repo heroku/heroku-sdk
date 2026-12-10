@@ -4,7 +4,8 @@ import type {ResourceCtx} from '../../../core/extend-resource.js'
 import type {AddBuildpackOptions} from './types.js'
 
 import {
-  assertNotDuplicate, assertValidIndex, configuredPlatform, getConfiguredInstallations, updateInstallations, validateInsertionIndex,
+  assertNotDuplicate, assertRetainedUsableUrls, assertValidIndex, configuredPlatform, getConfiguredInstallations, updateInstallations,
+  validateInsertionIndex,
 } from './internal.js'
 
 export async function addBuildpack(
@@ -16,8 +17,10 @@ export async function addBuildpack(
   const platform = configuredPlatform(ctx, options.signal)
   const installations = await getConfiguredInstallations(platform, appIdentity, options.installations)
   const index = options.index === undefined ? installations.length : validateInsertionIndex(options.index, installations.length)
-  assertNotDuplicate(installations, options.buildpack, options.originalBuildpack)
+  assertRetainedUsableUrls(installations)
+  assertNotDuplicate(installations, options.buildpack, options.originalBuildpack, options.resolvedIdentity)
 
   installations.splice(index, 0, {buildpack: {url: options.buildpack}, ordinal: index})
   return updateInstallations(platform, appIdentity, installations)
 }
+

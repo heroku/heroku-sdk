@@ -4,7 +4,8 @@ import type {ResourceCtx} from '../../../core/extend-resource.js'
 import type {SetBuildpackOptions} from './types.js'
 
 import {
-  assertNotDuplicate, assertValidIndex, configuredPlatform, getConfiguredInstallations, updateInstallations, validateInsertionIndex,
+  assertNotDuplicate, assertRetainedUsableUrls, assertValidIndex, configuredPlatform, getConfiguredInstallations, updateInstallations,
+  validateInsertionIndex,
 } from './internal.js'
 
 export async function setBuildpack(
@@ -17,7 +18,9 @@ export async function setBuildpack(
   const platform = configuredPlatform(ctx, options.signal)
   const installations = await getConfiguredInstallations(platform, appIdentity, options.installations)
   const index = validateInsertionIndex(requestedIndex, installations.length)
-  assertNotDuplicate(installations, options.buildpack, options.originalBuildpack)
+  // The replaced slot is not retained, so its own URL state does not block the change.
+  assertRetainedUsableUrls(installations, index)
+  assertNotDuplicate(installations, options.buildpack, options.originalBuildpack, options.resolvedIdentity)
 
   if (index === installations.length) {
     installations.push({buildpack: {url: options.buildpack}, ordinal: index})

@@ -4,7 +4,7 @@ import type {ResourceCtx} from '../../../core/extend-resource.js'
 import type {BuildpackConfigVarWarning} from './types.js'
 
 import {combineSignals, withSignal} from '../../../core/with-signal.js'
-import {BuildpackAlreadySetError, BuildpackIndexOutOfRangeError} from './errors.js'
+import {BuildpackAlreadySetError, BuildpackIndexOutOfRangeError, BuildpackNoUsableUrlError} from './errors.js'
 
 export type BuildpackMutationContext = Pick<ResourceCtx, 'operationSignal' | 'platform'>
 
@@ -51,14 +51,9 @@ export async function updateInstallations(
   installations: readonly BuildpackInstallation[],
 ) {
   const updates = installations.map((item, index) => {
-    const url = item.buildpack?.url
-    if (typeof url !== 'string' || !url.trim()) {
-      throw new Error(`Buildpack at index ${index} has no usable URL.`)
-    }
-
-    const normalizedUrl = stripBuildpackUrn(url)
-    if (!normalizedUrl.trim()) {
-      throw new Error(`Buildpack at index ${index} has no usable URL.`)
+    const normalizedUrl = usableUrl(item)
+    if (normalizedUrl === undefined) {
+      throw new BuildpackNoUsableUrlError(index + 1)
     }
 
     return {buildpack: normalizedUrl}
@@ -66,6 +61,29 @@ export async function updateInstallations(
 
   const updated = await platform.withOptions({headers: {Range: ''}}).buildpackInstallation.update(appIdentity, {updates})
   return updated.map(installation => normalizeInstallation(installation))
+}
+
+/**
+ * Rejects a mutation when a retained installation has no usable URL. Runs on the list before the
+ * change, so `position` is the user's 1-based position. `replaced` is the 0-based slot the change
+ * overwrites or removes; that record is not retained and is excluded.
+ */
+export function assertRetainedUsableUrls(
+  installations: readonly BuildpackInstallation[],
+  replaced?: number,
+): void {
+  const position = installations.findIndex((item, index) => index !== replaced && usableUrl(item) === undefined)
+  if (position !== -1) {
+    throw new BuildpackNoUsableUrlError(position + 1)
+  }
+}
+
+function usableUrl(item: BuildpackInstallation): string | undefined {
+  const url = item.buildpack?.url
+  if (typeof url !== 'string' || !url.trim()) return undefined
+
+  const normalizedUrl = stripBuildpackUrn(url)
+  return normalizedUrl.trim() ? normalizedUrl : undefined
 }
 
 export async function checkBuildpackConfigVars(
@@ -99,8 +117,12 @@ export function assertNotDuplicate(
   installations: readonly BuildpackInstallation[],
   buildpack: string,
   originalBuildpack: string | undefined,
+  resolvedIdentity?: string,
 ): void {
-  const candidateIds = new Set([buildpack, originalBuildpack].filter((value): value is string => value !== undefined)
+  // A caller-supplied resolved identity lets name-only records match a URL input. Without it,
+  // only the input and original identity are compared against installed url and name values.
+  const candidateIds = new Set([buildpack, originalBuildpack, resolvedIdentity]
+    .filter((value): value is string => value !== undefined)
     .map(value => stripBuildpackUrn(value)))
   const duplicate = installations.some(installation => [installation.buildpack?.url, installation.buildpack?.name]
     .some(value => typeof value === 'string' && candidateIds.has(stripBuildpackUrn(value))))

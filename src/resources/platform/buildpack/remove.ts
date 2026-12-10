@@ -3,7 +3,7 @@ import type {RemoveBuildpackOptions, RemoveBuildpackResult} from './types.js'
 
 import {BuildpackIndexOutOfRangeError, BuildpackNotFoundError} from './errors.js'
 import {
-  assertValidIndex, buildpackMatches, checkBuildpackConfigVars, configuredPlatform, getConfiguredInstallations,
+  assertRetainedUsableUrls, assertValidIndex, buildpackMatches, checkBuildpackConfigVars, configuredPlatform, getConfiguredInstallations,
   updateInstallations,
 } from './internal.js'
 
@@ -32,6 +32,7 @@ export async function removeBuildpack(
     index = options.index
   }
 
+  assertRetainedUsableUrls(installations, index)
   installations.splice(index, 1)
   const updated = await updateInstallations(platform, appIdentity, installations)
   const cleared = installations.length === 0

@@ -10,6 +10,7 @@ import {
   BuildpackIndexOutOfRangeError,
   type BuildpackListOptions,
   BuildpackNotFoundError,
+  BuildpackNoUsableUrlError,
   type ClearBuildpacksResult,
   type RemoveBuildpackOptions,
   type RemoveBuildpackResult,
@@ -56,6 +57,7 @@ void removeWithBothSelectors
 void invalidGeneration
 void BuildpackAlreadySetError
 void BuildpackIndexOutOfRangeError
+void BuildpackNoUsableUrlError
 void BuildpackNotFoundError
 
 // The new bundle is part of the curated platform extensions entry point.
