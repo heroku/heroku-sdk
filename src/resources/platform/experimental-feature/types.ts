@@ -25,7 +25,7 @@ export type InfoFeatureOptions = ResolveFeatureOptions
 export type ListFeaturesOptions = {
   /**
    * Include `delinquency` in the result. The account is then read through the `getWithDelinquency` composite,
-   * so the single account GET also supplies it. Off by default, which issues no delinquency request.
+   * which issues the account and delinquency reads concurrently. Off by default, which issues no delinquency request.
    */
   includeDelinquency?: boolean
   /**

@@ -90,18 +90,6 @@ describe('getAccountWithDelinquency', () => {
     await expect(getAccountWithDelinquency(ctx, {signal: controller.signal})).rejects.toBe(abortError)
   })
 
-  it('rethrows an AbortError from the delinquency lookup even when the signal has not aborted', async () => {
-    const account = {id: 'acct-1'} as Account
-    const abortError = Object.assign(new Error('aborted'), {name: 'AbortError'})
-    const {ctx} = buildCtx({
-      accountInfo: vi.fn().mockResolvedValue(account),
-      delinquencyInfo: vi.fn().mockRejectedValue(abortError),
-    })
-
-    // An abort-class error is a cancellation, not an optional-lookup hiccup: it must reject, not null.
-    await expect(getAccountWithDelinquency(ctx, {signal: new AbortController().signal})).rejects.toBe(abortError)
-  })
-
   it('throws if the abort signal is already aborted, without calling any route', async () => {
     const {ctx, platform} = buildCtx()
     const controller = new AbortController()

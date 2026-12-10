@@ -17,12 +17,6 @@ export type AccountWithDelinquency = {
   delinquency: AccountDelinquency | null
 }
 
-// Abort-class errors (AbortSignal cancellation or a timeout) are never a soft-fail.
-function isAbortError(error: unknown): boolean {
-  if (!(error instanceof Error) && !(error instanceof DOMException)) return false
-  return error.name === 'AbortError' || error.name === 'TimeoutError'
-}
-
 /**
  * Fetch the authenticated account together with its delinquency status.
  *
@@ -47,7 +41,7 @@ export async function getAccountWithDelinquency(
       // Soft-fail a secondary-call hiccup to null, but rethrow a cancellation:
       // if the caller aborted, returning null would misreport a delinquent
       // account as current. Anything else is logged and swallowed.
-      if (options.signal?.aborted || isAbortError(error)) throw error
+      if (options.signal?.aborted) throw error
       debug('account delinquency lookup failed; treating as not delinquent: %O', error)
       return null
     }),

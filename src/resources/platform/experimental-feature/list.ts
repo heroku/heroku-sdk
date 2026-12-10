@@ -12,7 +12,7 @@ export type ListFeaturesCtx = Pick<ResourceCtx, 'operationSignal' | 'platform'>
  *
  * By default, general features are excluded and each list is sorted by name. `raw: true` skips both steps and
  * returns the API arrays in API order, with the same envelope. `includeDelinquency: true` reads the account through
- * the `getWithDelinquency` composite, so the single account GET also supplies `delinquency`. A delinquency
+ * the `getWithDelinquency` composite, which issues the account and delinquency reads concurrently. A delinquency
  * failure soft-fails to null; an account failure or a cancellation rejects.
  *
  * An empty `app` is treated as absent, as in `resolveFeature`.
