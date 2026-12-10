@@ -21,7 +21,7 @@ export async function setBuildpack(
   const index = validateInsertionIndex(requestedIndex, installations.length)
   // The replaced slot is not retained, so its own URL state does not block the change.
   assertRetainedUsableUrls(installations, index)
-  assertNotDuplicate(installations, options.buildpack, options.originalBuildpack, options.resolvedIdentity)
+  assertNotDuplicate(installations, options.buildpack, options.originalBuildpack, {replaced: index, resolvedIdentity: options.resolvedIdentity})
 
   if (index === installations.length) {
     installations.push({buildpack: {url: options.buildpack}, ordinal: index})

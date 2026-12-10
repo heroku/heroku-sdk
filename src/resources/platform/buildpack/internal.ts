@@ -125,15 +125,19 @@ export function assertNotDuplicate(
   installations: readonly BuildpackInstallation[],
   buildpack: string,
   originalBuildpack: string | undefined,
-  resolvedIdentity?: string,
+  {replaced, resolvedIdentity}: {replaced?: number; resolvedIdentity?: string} = {},
 ): void {
   // A caller-supplied resolved identity lets name-only records match a URL input. Without it,
   // only the input and original identity are compared against installed url and name values.
+  // A replaced slot with no usable URL is being repaired, so it is not a duplicate of the new value.
   const candidateIds = new Set([buildpack, originalBuildpack, resolvedIdentity]
     .filter((value): value is string => value !== undefined)
     .map(value => stripBuildpackUrn(value)))
-  const duplicate = installations.some(installation => [installation.buildpack?.url, installation.buildpack?.name]
-    .some(value => typeof value === 'string' && candidateIds.has(stripBuildpackUrn(value))))
+  const duplicate = installations.some((installation, index) => {
+    if (index === replaced && usableUrl(installation) === undefined) return false
+    return [installation.buildpack?.url, installation.buildpack?.name]
+      .some(value => typeof value === 'string' && candidateIds.has(stripBuildpackUrn(value)))
+  })
 
   if (duplicate) {
     const displayIdentity = originalBuildpack ?? buildpack

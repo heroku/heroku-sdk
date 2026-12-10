@@ -19,7 +19,7 @@ export async function addBuildpack(
   const installations = await getConfiguredInstallations(platform, appIdentity, options.installations)
   const index = options.index === undefined ? installations.length : validateInsertionIndex(options.index, installations.length)
   assertRetainedUsableUrls(installations)
-  assertNotDuplicate(installations, options.buildpack, options.originalBuildpack, options.resolvedIdentity)
+  assertNotDuplicate(installations, options.buildpack, options.originalBuildpack, {resolvedIdentity: options.resolvedIdentity})
 
   installations.splice(index, 0, {buildpack: {url: options.buildpack}, ordinal: index})
   return updateInstallations(platform, appIdentity, installations)

@@ -820,6 +820,61 @@ describe('retained usable URL checks report pre-change positions', () => {
 
 // A name-only installed record: the Platform identity is the slug, and the URL input does not match it by text.
 const nameOnly = () => installation('urn:buildpack:hone/test', 0, 'hone/test')
+
+describe('set repairs a malformed slot with a caller-supplied resolved identity', () => {
+  it('replaces a malformed name-only record at the same slot whose name matches the new value', async () => {
+    const buildpackUpdate = vi.fn().mockResolvedValue([])
+    // No usable URL, but the record still carries the name that matches the resolved identity.
+    const malformedNamed = installation(undefined, 1, 'hone/test')
+    const {ctx} = buildCtx({
+      buildpackList: vi.fn().mockResolvedValue([healthy(), malformedNamed]),
+      buildpackUpdate,
+    })
+
+    await expect(setBuildpack(ctx, 'example-app', {
+      buildpack: registryUrl,
+      index: 1,
+      originalBuildpack: 'hone/test',
+      resolvedIdentity: 'hone/test',
+    })).resolves.toEqual([])
+    expect(buildpackUpdate).toHaveBeenCalledExactlyOnceWith('example-app', {
+      updates: [{buildpack: 'https://example.test/a'}, {buildpack: registryUrl}],
+    })
+  })
+
+  it('still blocks a duplicate installed in a different slot', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({
+      buildpackList: vi.fn().mockResolvedValue([nameOnly(), malformed()]),
+      buildpackUpdate,
+    })
+
+    await expect(setBuildpack(ctx, 'example-app', {
+      buildpack: registryUrl,
+      index: 1,
+      originalBuildpack: 'hone/test',
+      resolvedIdentity: 'hone/test',
+    })).rejects.toThrow('The buildpack hone/test is already set on your app.')
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+
+  it('still blocks a replaced slot that has a usable URL matching the new value', async () => {
+    const buildpackUpdate = vi.fn()
+    const {ctx} = buildCtx({
+      buildpackList: vi.fn().mockResolvedValue([healthy(), nameOnly()]),
+      buildpackUpdate,
+    })
+
+    await expect(setBuildpack(ctx, 'example-app', {
+      buildpack: registryUrl,
+      index: 1,
+      originalBuildpack: 'hone/test',
+      resolvedIdentity: 'hone/test',
+    })).rejects.toThrow('The buildpack hone/test is already set on your app.')
+    expect(buildpackUpdate).not.toHaveBeenCalled()
+  })
+})
+
 const registryUrl = 'https://buildpack-registry.s3.amazonaws.com/buildpacks/hone/test.tgz'
 
 describe('duplicate detection with a caller-supplied resolved identity', () => {
