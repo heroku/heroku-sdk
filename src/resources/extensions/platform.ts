@@ -79,6 +79,22 @@ export {
   type WaitForReleaseProgress,
   type WaitForReleaseResult,
 } from '../platform/dyno/index.js'
+export {
+  type BeforeFeatureMutation,
+  disableFeature,
+  enableFeature,
+  experimentalFeatureExtensions,
+  type FeatureMutationResult,
+  FeatureNotFoundError,
+  type FeatureScope,
+  type InfoFeatureOptions,
+  listFeatures,
+  type ListFeaturesOptions,
+  type ListFeaturesResult,
+  type ResolvedFeature,
+  type ResolveFeatureOptions,
+  type UpdateFeatureOptions,
+} from '../platform/experimental-feature/index.js'
 export {keyExtensions, type KeyOptions} from '../platform/key/index.js'
 export {
   type AttachmentAttachedEvent,
