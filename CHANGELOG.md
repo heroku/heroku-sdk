@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.2](https://github.com/heroku/heroku-sdk/compare/sdk-v0.17.1...sdk-v0.17.2) (2026-12-10)
+
+
+### Features
+
+* **buildpacks:** report no-usable-URL position before change ([#232](https://github.com/heroku/heroku-sdk/issues/232)) ([e65c3f8](https://github.com/heroku/heroku-sdk/commit/e65c3f833714b63e17ae574d0808f1ffd7df4492))
+
 ## [0.17.1](https://github.com/heroku/heroku-sdk/compare/sdk-v0.17.0...sdk-v0.17.1) (2026-12-09)
 
 
