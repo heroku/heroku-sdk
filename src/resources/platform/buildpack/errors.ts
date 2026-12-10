@@ -24,6 +24,23 @@ export class BuildpackNotFoundError extends Error {
   }
 }
 
+/**
+ * A retained installation has no usable URL, so the buildpack list cannot be written.
+ * `position` is 1-based and refers to the list before the requested change.
+ */
+export class BuildpackNoUsableUrlError extends Error {
+  public readonly id = 'no_usable_url'
+
+  constructor(public readonly position: number) {
+    super(`Buildpack at position ${position} has no usable URL. Replace or remove it, then try again.`)
+    this.name = 'BuildpackNoUsableUrlError'
+  }
+
+  public get body() {
+    return {id: this.id, message: this.message, position: this.position}
+  }
+}
+
 export class BuildpackIndexOutOfRangeError extends Error {
   public readonly id = 'index_out_of_range'
 
