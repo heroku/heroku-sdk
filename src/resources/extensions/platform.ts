@@ -23,6 +23,7 @@ export {
   BuildpackIndexOutOfRangeError,
   type BuildpackListOptions,
   BuildpackNotFoundError,
+  BuildpackNoUsableUrlError,
   clearBuildpacks,
   type ClearBuildpacksOptions,
   type ClearBuildpacksResult,
