@@ -88,11 +88,13 @@ export {
   type FeatureMutationResult,
   FeatureNotFoundError,
   type FeatureScope,
+  infoFeature,
   type InfoFeatureOptions,
   listFeatures,
   type ListFeaturesOptions,
   type ListFeaturesResult,
   type ResolvedFeature,
+  resolveFeature,
   type ResolveFeatureOptions,
   type UpdateFeatureOptions,
 } from '../platform/experimental-feature/index.js'

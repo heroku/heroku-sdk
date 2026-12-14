@@ -76,7 +76,7 @@ describe('experimental-feature mutations over the wire (offline, routes and bodi
       'PATCH /account/features/spaces-beta': {body: {enabled: true, name: 'spaces-beta'}, status: 200},
     })
 
-    const result = await sdk().platform.experimentalFeature.enable('spaces-beta', 'my-app')
+    const result = await sdk().platform.experimentalFeature.enable('spaces-beta', {appIdentity: 'my-app'})
 
     expect(result).toEqual({feature: {enabled: true, name: 'spaces-beta'}, scope: 'account'})
     expect(requests.map(r => `${r.method} ${r.path}`)).toEqual([
@@ -105,7 +105,7 @@ describe('experimental-feature mutations over the wire (offline, routes and bodi
       'PATCH /apps/my-app/features/spaces-beta': {body: {enabled: true, name: 'spaces-beta'}, status: 200},
     })
 
-    const result = await sdk().platform.experimentalFeature.enable('spaces-beta', 'my-app')
+    const result = await sdk().platform.experimentalFeature.enable('spaces-beta', {appIdentity: 'my-app'})
 
     expect(result.scope).toBe('app')
     expect(requests.map(r => `${r.method} ${r.path}`)).toEqual([
@@ -123,7 +123,7 @@ describe('experimental-feature mutations over the wire (offline, routes and bodi
       'PATCH /apps/my-app/features/spaces-beta': {body: {enabled: false, name: 'spaces-beta'}, status: 200},
     })
 
-    await sdk().platform.experimentalFeature.disable('spaces-beta', 'my-app')
+    await sdk().platform.experimentalFeature.disable('spaces-beta', {appIdentity: 'my-app'})
 
     expect(requests[2].path).toBe('/apps/my-app/features/spaces-beta')
     expect(JSON.parse(requests[2].body ?? 'null')).toEqual({enabled: false})
@@ -135,7 +135,7 @@ describe('experimental-feature mutations over the wire (offline, routes and bodi
       'PATCH /account/features/spaces-beta': notFoundReply('account feature update not found'),
     })
 
-    const error = await sdk().platform.experimentalFeature.disable('spaces-beta', 'my-app').catch((error_: unknown) => error_)
+    const error = await sdk().platform.experimentalFeature.disable('spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).not.toBeInstanceOf(FeatureNotFoundError)
     expect(requests.map(r => `${r.method} ${r.path}`)).toEqual([
@@ -167,7 +167,7 @@ describe('experimental-feature mutations over the wire (offline, routes and bodi
       'PATCH /apps/my-app/features/spaces-beta': {status: 204},
     })
 
-    const result = await sdk().platform.experimentalFeature.disable('spaces-beta', 'my-app')
+    const result = await sdk().platform.experimentalFeature.disable('spaces-beta', {appIdentity: 'my-app'})
 
     expect(result).toEqual({feature: undefined, scope: 'app'})
     expect(requests.map(r => `${r.method} ${r.path}`)).toEqual([

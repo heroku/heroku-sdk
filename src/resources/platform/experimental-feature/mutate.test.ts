@@ -43,14 +43,31 @@ function buildCtx(stubs: Stubs = {}) {
   const appUpdate = stubs.appUpdate ?? vi.fn<AppUpdate>(async () => appFeature)
   const withOptions = vi.fn<FeatureMutatorPlatform['withOptions']>()
 
-  const build = (): FeatureMutatorPlatform => {
+  // The signal bound onto the client that issued each PATCH, recorded at call time. Undefined means the PATCH ran
+  // on an unbound client.
+  let accountUpdateSignal: AbortSignal | undefined
+  let appUpdateSignal: AbortSignal | undefined
+
+  const build = (boundSignal?: AbortSignal): FeatureMutatorPlatform => {
     const client: FeatureMutatorPlatform = {
-      accountFeature: {info: accountInfo, update: accountUpdate},
-      appFeature: {info: appInfo, update: appUpdate},
+      accountFeature: {
+        info: accountInfo,
+        update(...args) {
+          accountUpdateSignal = boundSignal
+          return accountUpdate(...args)
+        },
+      },
+      appFeature: {
+        info: appInfo,
+        update(...args) {
+          appUpdateSignal = boundSignal
+          return appUpdate(...args)
+        },
+      },
       withHeaders: () => client,
       withOptions(options) {
         withOptions(options)
-        return build()
+        return build(options.signal)
       },
     }
     return client
@@ -59,7 +76,14 @@ function buildCtx(stubs: Stubs = {}) {
   const platform = build()
   const ctx: FeatureMutatorCtx = {operationSignal: stubs.operationSignal, platform}
   return {
-    accountInfo, accountUpdate, appInfo, appUpdate, ctx, withOptions,
+    accountInfo,
+    accountUpdate,
+    accountUpdateSignal: () => accountUpdateSignal,
+    appInfo,
+    appUpdate,
+    appUpdateSignal: () => appUpdateSignal,
+    ctx,
+    withOptions,
   }
 }
 
@@ -73,7 +97,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       accountInfo, accountUpdate, appInfo, appUpdate,
     })
 
-    await enableFeature(ctx, 'spaces-beta', 'my-app')
+    await enableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})
 
     expect(accountUpdate).toHaveBeenCalledExactlyOnceWith('spaces-beta', {enabled: true})
     expect(appInfo).not.toHaveBeenCalled()
@@ -92,7 +116,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       appUpdate,
     })
 
-    const error = await disableFeature(ctx, 'spaces-beta', 'my-app').catch((error_: unknown) => error_)
+    const error = await disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).toBe(patchError)
     expect(error).not.toBeInstanceOf(FeatureNotFoundError)
@@ -113,7 +137,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       appUpdate,
     })
 
-    const error = await enableFeature(ctx, 'spaces-beta', 'my-app').catch((error_: unknown) => error_)
+    const error = await enableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).toBe(patchError)
     expect(error).not.toBeInstanceOf(FeatureNotFoundError)
@@ -131,7 +155,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       accountUpdate,
     })
 
-    const error = await disableFeature(ctx, 'spaces-beta', 'my-app').catch((error_: unknown) => error_)
+    const error = await disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).toBe(boom)
     expect(error).not.toBeInstanceOf(FeatureNotFoundError)
@@ -140,13 +164,26 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
 
   it('binds the combined signal onto the client used for the PATCH', async () => {
     const controller = new AbortController()
-    const {ctx, withOptions} = buildCtx({
+    const {accountUpdateSignal, ctx, withOptions} = buildCtx({
       accountInfo: vi.fn<AccountInfo>(async () => accountFeature),
     })
 
-    await enableFeature(ctx, 'spaces-beta', undefined, {signal: controller.signal})
+    await enableFeature(ctx, 'spaces-beta', {signal: controller.signal})
 
     expect(withOptions).toHaveBeenCalledWith({signal: controller.signal})
+    expect(accountUpdateSignal()).toBe(controller.signal)
+  })
+
+  it('binds the combined signal onto the app client used for the app PATCH', async () => {
+    const controller = new AbortController()
+    const {appUpdateSignal, ctx} = buildCtx({
+      accountInfo: vi.fn<AccountInfo>(async () => notFoundReject('account feature not found')),
+      appInfo: vi.fn<AppInfo>(async () => appFeature),
+    })
+
+    await enableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', signal: controller.signal})
+
+    expect(appUpdateSignal()).toBe(controller.signal)
   })
 
   it('rejects with the signal reason when already aborted, before any request', async () => {
@@ -156,7 +193,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
     const accountUpdate = vi.fn<AccountUpdate>()
     const {ctx} = buildCtx({accountInfo, accountUpdate})
 
-    await expect(enableFeature(ctx, 'spaces-beta', undefined, {signal: controller.signal}))
+    await expect(enableFeature(ctx, 'spaces-beta', {signal: controller.signal}))
       .rejects.toBe(controller.signal.reason)
     expect(accountInfo).not.toHaveBeenCalled()
     expect(accountUpdate).not.toHaveBeenCalled()
@@ -168,7 +205,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
     const accountUpdate = vi.fn<AccountUpdate>()
     const {ctx} = buildCtx({accountUpdate, operationSignal: controller.signal})
 
-    await expect(disableFeature(ctx, 'spaces-beta', 'my-app')).rejects.toBe(controller.signal.reason)
+    await expect(disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).rejects.toBe(controller.signal.reason)
     expect(accountUpdate).not.toHaveBeenCalled()
   })
 
@@ -183,7 +220,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       accountUpdate,
     })
 
-    await expect(enableFeature(ctx, 'spaces-beta', undefined, {signal: controller.signal}))
+    await expect(enableFeature(ctx, 'spaces-beta', {signal: controller.signal}))
       .rejects.toBe(controller.signal.reason)
     expect(accountUpdate).not.toHaveBeenCalled()
   })
@@ -204,7 +241,7 @@ describe('beforeMutation ordering and cancellation', () => {
       accountUpdate,
     })
 
-    await enableFeature(ctx, 'spaces-beta', undefined, {beforeMutation})
+    await enableFeature(ctx, 'spaces-beta', {beforeMutation})
 
     expect(beforeMutation).toHaveBeenCalledExactlyOnceWith({feature: accountFeature, scope: 'account'})
     expect(calls).toEqual(['before', 'patch'])
@@ -228,7 +265,7 @@ describe('beforeMutation ordering and cancellation', () => {
       appUpdate,
     })
 
-    await disableFeature(ctx, 'spaces-beta', 'my-app', {beforeMutation})
+    await disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', beforeMutation})
 
     expect(beforeMutation).toHaveBeenCalledExactlyOnceWith({feature: appFeature, scope: 'app'})
     expect(calls).toEqual(['before', 'patch'])
@@ -243,7 +280,7 @@ describe('beforeMutation ordering and cancellation', () => {
       accountUpdate,
     })
 
-    await expect(enableFeature(ctx, 'spaces-beta', undefined, {
+    await expect(enableFeature(ctx, 'spaces-beta', {
       async beforeMutation() {
         throw prepError;
       },
@@ -261,7 +298,7 @@ describe('beforeMutation ordering and cancellation', () => {
 
     // The reason only exists once abort() runs inside the hook, so capture it there.
     let abortReason: unknown
-    const error = await disableFeature(ctx, 'spaces-beta', undefined, {
+    const error = await disableFeature(ctx, 'spaces-beta', {
       async beforeMutation() {
         controller.abort()
         abortReason = controller.signal.reason
@@ -282,10 +319,58 @@ describe('beforeMutation ordering and cancellation', () => {
     const accountUpdate = vi.fn<AccountUpdate>()
     const {ctx} = buildCtx({accountInfo, accountUpdate})
 
-    await expect(enableFeature(ctx, 'spaces-beta', undefined, {beforeMutation, signal: controller.signal}))
+    await expect(enableFeature(ctx, 'spaces-beta', {beforeMutation, signal: controller.signal}))
       .rejects.toBe(controller.signal.reason)
     expect(beforeMutation).not.toHaveBeenCalled()
     expect(accountInfo).not.toHaveBeenCalled()
     expect(accountUpdate).not.toHaveBeenCalled()
   })
 })
+
+describe('feature identity guard before any platform call', () => {
+  it.each(['', '   ', '.', '..'])('enable(%j) rejects before any platform call', async feature => {
+    const accountInfo = vi.fn<AccountInfo>()
+    const accountUpdate = vi.fn<AccountUpdate>()
+    const appInfo = vi.fn<AppInfo>()
+    const appUpdate = vi.fn<AppUpdate>()
+    const withOptions = vi.fn<FeatureMutatorPlatform['withOptions']>()
+    const {ctx} = buildCtx({
+      accountInfo, accountUpdate, appInfo, appUpdate,
+    })
+
+    await expect(enableFeature(ctx, feature)).rejects.toThrow('Feature name must not be empty or dot-only')
+    expect(accountInfo).not.toHaveBeenCalled()
+    expect(accountUpdate).not.toHaveBeenCalled()
+    expect(appInfo).not.toHaveBeenCalled()
+    expect(appUpdate).not.toHaveBeenCalled()
+    expect(withOptions).not.toHaveBeenCalled()
+  })
+
+  it.each(['', '   ', '.', '..'])('disable(%j, app) rejects without reading or patching the app', async feature => {
+    const accountInfo = vi.fn<AccountInfo>()
+    const accountUpdate = vi.fn<AccountUpdate>()
+    const appInfo = vi.fn<AppInfo>()
+    const appUpdate = vi.fn<AppUpdate>()
+    const {ctx} = buildCtx({
+      accountInfo, accountUpdate, appInfo, appUpdate,
+    })
+
+    await expect(disableFeature(ctx, feature, {appIdentity: 'my-app'})).rejects.toThrow('Feature name must not be empty or dot-only')
+    expect(accountInfo).not.toHaveBeenCalled()
+    expect(accountUpdate).not.toHaveBeenCalled()
+    expect(appInfo).not.toHaveBeenCalled()
+    expect(appUpdate).not.toHaveBeenCalled()
+  })
+
+  it('an empty or dot-only app identity never reaches the app PATCH', async () => {
+    const accountInfo = vi.fn<AccountInfo>(async () => notFoundReject('account feature not found'))
+    const appInfo = vi.fn<AppInfo>()
+    const appUpdate = vi.fn<AppUpdate>()
+    const {ctx} = buildCtx({accountInfo, appInfo, appUpdate})
+
+    await expect(enableFeature(ctx, 'spaces-beta', {appIdentity: '..'})).rejects.toThrow('App identity must not be empty or dot-only')
+    expect(appInfo).not.toHaveBeenCalled()
+    expect(appUpdate).not.toHaveBeenCalled()
+  })
+})
+

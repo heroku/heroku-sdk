@@ -10,8 +10,7 @@ import {setFeatureEnabled} from './mutate.js'
 export async function enableFeature(
   ctx: FeatureMutatorCtx,
   feature: string,
-  app?: string,
   options: UpdateFeatureOptions = {},
 ): Promise<FeatureMutationResult> {
-  return setFeatureEnabled(ctx, true, feature, app, options)
+  return setFeatureEnabled(ctx, true, feature, options)
 }

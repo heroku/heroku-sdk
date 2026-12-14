@@ -4,18 +4,20 @@
  */
 export class FeatureNotFoundError extends Error {
   public readonly id = 'not_found'
+  public readonly resource: string
   public readonly statusCode = 404
 
   constructor(
     public readonly feature: string,
     message: string,
-    options?: {cause?: unknown},
+    options?: {cause?: unknown; resource?: string},
   ) {
     super(message, options)
     this.name = 'FeatureNotFoundError'
+    this.resource = options?.resource ?? 'feature'
   }
 
   public get body() {
-    return {id: this.id, message: this.message, resource: 'feature'}
+    return {id: this.id, message: this.message, resource: this.resource}
   }
 }

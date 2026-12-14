@@ -6,6 +6,7 @@ import type {
 } from './types.js'
 
 import {combineSignals, withSignal} from '../../../core/with-signal.js'
+import {assertFeatureIdentity} from './identity.js'
 import {resolveFeature} from './resolve.js'
 
 /**
@@ -14,19 +15,21 @@ import {resolveFeature} from './resolve.js'
  * a 404, propagates unchanged and never triggers a fallback to the other scope.
  *
  * @throws `FeatureNotFoundError` when no account or app feature matches during resolution.
+ * @throws `Error` when the feature name or app identity is empty, whitespace-only, or dot-only.
  */
-// eslint-disable-next-line max-params -- feature identity, optional app, and options mirror the public enable/disable signature
 export async function setFeatureEnabled(
   ctx: FeatureMutatorCtx,
   enabled: boolean,
   feature: string,
-  app?: string,
   options: UpdateFeatureOptions = {},
 ): Promise<FeatureMutationResult> {
+  assertFeatureIdentity(feature, 'Feature name')
+  const app = options.appIdentity
+
   const signal = combineSignals(ctx.operationSignal, options.signal)
   signal?.throwIfAborted()
 
-  const resolved = await resolveFeature(ctx, feature, app, {signal})
+  const resolved = await resolveFeature(ctx, feature, {appIdentity: app, signal})
   signal?.throwIfAborted()
 
   await options.beforeMutation?.(resolved)

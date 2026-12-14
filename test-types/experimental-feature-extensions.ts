@@ -41,9 +41,9 @@ void expectType<Equal<Parameters<PlatformClient['appFeature']['update']>, [appId
 void expectType<Equal<ReturnType<PlatformClient['accountFeature']['update']>, Promise<AccountFeature>>>()
 void expectType<Equal<ReturnType<PlatformClient['appFeature']['update']>, Promise<AppFeature>>>()
 
-// Consumer-visible enable/disable arity and result: (feature, app?, options?) -> FeatureMutationResult.
-void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['enable']>, [feature: string, app?: string, options?: UpdateFeatureOptions]>>()
-void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['disable']>, [feature: string, app?: string, options?: UpdateFeatureOptions]>>()
+// Consumer-visible enable/disable arity and result: (feature, options?) -> FeatureMutationResult; app is options.appIdentity.
+void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['enable']>, [feature: string, options?: UpdateFeatureOptions]>>()
+void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['disable']>, [feature: string, options?: UpdateFeatureOptions]>>()
 void expectType<Equal<ReturnType<PlatformClient['experimentalFeature']['enable']>, Promise<FeatureMutationResult>>>()
 void expectType<Equal<ReturnType<PlatformClient['experimentalFeature']['disable']>, Promise<FeatureMutationResult>>>()
 
@@ -55,16 +55,16 @@ const beforeMutation: BeforeFeatureMutation = async resolved => {
 void expectType<Extends<UpdateFeatureOptions['beforeMutation'], BeforeFeatureMutation | undefined>>()
 void beforeMutation
 
-// Standalone enable/disable exports take the same arity as the public methods.
-void expectType<Equal<Parameters<typeof enableFeature>[3], undefined | UpdateFeatureOptions>>()
-void expectType<Equal<Parameters<typeof disableFeature>[3], undefined | UpdateFeatureOptions>>()
+// Standalone enable/disable exports take (ctx, feature, options?); app is options.appIdentity.
+void expectType<Equal<Parameters<typeof enableFeature>[2], undefined | UpdateFeatureOptions>>()
+void expectType<Equal<Parameters<typeof disableFeature>[2], undefined | UpdateFeatureOptions>>()
 
 // The extension and its typed not-found error are exported from the public barrel path.
 void experimentalFeatureExtensions
 void platformExtensions.experimentalFeatureExtensions
 
-// Consumer-visible list arity and result: (app?, options?) -> ListFeaturesResult. `raw` and `includeDelinquency` are opt-in.
-void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['list']>, [app?: string, options?: ListFeaturesOptions]>>()
+// Consumer-visible list arity and result: (options?) -> ListFeaturesResult. `appIdentity`, `raw`, and `includeDelinquency` are opt-in.
+void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['list']>, [options?: ListFeaturesOptions]>>()
 void expectType<Equal<ReturnType<PlatformClient['experimentalFeature']['list']>, Promise<ListFeaturesResult>>>()
 void expectType<Extends<{includeDelinquency: true; raw: true;}, ListFeaturesOptions>>()
 void expectType<Equal<ListFeaturesOptions['raw'], boolean | undefined>>()
@@ -73,6 +73,6 @@ void expectType<Equal<ListFeaturesResult['delinquency'], AccountDelinquency | nu
 void expectType<Equal<ListFeaturesResult['appFeatures'], AppFeature[] | undefined>>()
 void expectType<Equal<ListFeaturesResult['userFeatures'], AccountFeature[]>>()
 
-// Standalone list export takes the same (ctx, app?, options?) tail as the other resource functions.
-void expectType<Equal<Parameters<typeof listFeatures>[2], ListFeaturesOptions | undefined>>()
+// Standalone list export takes (ctx, options?), matching the public method's options-only shape.
+void expectType<Equal<Parameters<typeof listFeatures>[1], ListFeaturesOptions | undefined>>()
 void listFeatures

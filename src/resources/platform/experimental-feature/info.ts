@@ -11,8 +11,7 @@ import {resolveFeature} from './resolve.js'
 export async function infoFeature(
   ctx: FeatureResolverCtx,
   feature: string,
-  app?: string,
   options: InfoFeatureOptions = {},
 ): Promise<ResolvedFeature> {
-  return resolveFeature(ctx, feature, app, options)
+  return resolveFeature(ctx, feature, options)
 }

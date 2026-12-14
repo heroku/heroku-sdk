@@ -19,9 +19,9 @@ export type ListFeaturesCtx = Pick<ResourceCtx, 'operationSignal' | 'platform'>
  */
 export async function listFeatures(
   ctx: ListFeaturesCtx,
-  app?: string,
   options: ListFeaturesOptions = {},
 ): Promise<ListFeaturesResult> {
+  const app = options.appIdentity
   const signal = combineSignals(ctx.operationSignal, options.signal)
   signal?.throwIfAborted()
 
@@ -53,5 +53,5 @@ function presentFeatures<T extends {name: string; state: string}>(features: T[],
   if (raw) return features
   return features
     .filter(feature => feature.state !== 'general')
-    .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))
+    .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'en'))
 }

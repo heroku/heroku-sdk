@@ -154,6 +154,38 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
     expect(result.userFeatures).toEqual([nameless, featureFixtures.alpha, featureFixtures.zulu])
   })
 
+  it('default sorts names with locale-pinned comparison, independent of the runtime locale', async () => {
+    const upper = {
+      description: 'upper', enabled: true, name: 'Zebra', state: 'beta',
+    } as AccountFeature
+    const lower = {
+      description: 'lower', enabled: true, name: 'apple', state: 'beta',
+    } as AccountFeature
+    const accented = {
+      description: 'accented', enabled: true, name: 'élan', state: 'beta',
+    } as AccountFeature
+    const plain = {
+      description: 'plain', enabled: true, name: 'eager', state: 'beta',
+    } as AccountFeature
+    const spy = vi.spyOn(String.prototype, 'localeCompare')
+    stubFetch({
+      'GET /account': {body: account, status: 200},
+      'GET /account/features': {body: [upper, accented, lower, plain], status: 200},
+    })
+
+    try {
+      const result = await sdk().platform.experimentalFeature.list()
+
+      expect(result.userFeatures.map(f => f.name)).toEqual(['apple', 'eager', 'élan', 'Zebra'])
+      expect(spy.mock.calls.length).toBeGreaterThan(0)
+      for (const call of spy.mock.calls) {
+        expect(call[1]).toBe('en')
+      }
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('default with an app also issues the app-feature GET and returns filtered, sorted appFeatures', async () => {
     const {requests} = stubFetch({
       ...baseRoutes(),
@@ -163,7 +195,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
       },
     })
 
-    const result = await sdk().platform.experimentalFeature.list('my-app')
+    const result = await sdk().platform.experimentalFeature.list({appIdentity: 'my-app'})
 
     expect(requests).toHaveLength(3)
     expect(describeRequests(requests).sort()).toEqual([
@@ -177,7 +209,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
   it('raw keeps general features and API order, with the same envelope and no extra requests', async () => {
     const {requests} = stubFetch(baseRoutes())
 
-    const result = await sdk().platform.experimentalFeature.list(undefined, {raw: true})
+    const result = await sdk().platform.experimentalFeature.list({raw: true})
 
     expect(result).toEqual({
       currentUser: account,
@@ -194,7 +226,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
     vi.unstubAllGlobals()
 
     const rawRun = stubFetch(baseRoutes())
-    await sdk().platform.experimentalFeature.list(undefined, {raw: true})
+    await sdk().platform.experimentalFeature.list({raw: true})
 
     expect(rawRun.requests).toHaveLength(defaultCount)
     expect(describeRequests(rawRun.requests)).toEqual(describeRequests(defaultRun.requests))
@@ -209,7 +241,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
       },
     })
 
-    const result = await sdk().platform.experimentalFeature.list('my-app', {raw: true})
+    const result = await sdk().platform.experimentalFeature.list({appIdentity: 'my-app', raw: true})
 
     expect(requests).toHaveLength(3)
     expect(result.appFeatures).toEqual([
@@ -227,7 +259,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
       'GET /account/delinquency': {body: delinquency, status: 200},
     })
 
-    const result = await sdk().platform.experimentalFeature.list(undefined, {includeDelinquency: true})
+    const result = await sdk().platform.experimentalFeature.list({includeDelinquency: true})
 
     expect(requests.filter(r => r.path === '/account')).toHaveLength(1)
     expect(describeRequests(requests).sort()).toEqual([
@@ -246,7 +278,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
       'GET /account/delinquency': serverErrorReply(),
     })
 
-    const result = await sdk().platform.experimentalFeature.list(undefined, {includeDelinquency: true})
+    const result = await sdk().platform.experimentalFeature.list({includeDelinquency: true})
 
     expect(result.delinquency).toBeNull()
     expect(result.currentUser).toEqual(account)
@@ -259,7 +291,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
       'GET /account/delinquency': notFoundReply('delinquency not found'),
     })
 
-    const result = await sdk().platform.experimentalFeature.list(undefined, {includeDelinquency: true})
+    const result = await sdk().platform.experimentalFeature.list({includeDelinquency: true})
 
     expect(result.delinquency).toBeNull()
     expect(result.userFeatures).toHaveLength(2)
@@ -272,7 +304,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
       'GET /account/features': {body: [featureFixtures.alpha], status: 200},
     })
 
-    const error = await sdk().platform.experimentalFeature.list(undefined, {includeDelinquency: true})
+    const error = await sdk().platform.experimentalFeature.list({includeDelinquency: true})
       .catch((error_: unknown) => error_)
 
     expect(error).toBeInstanceOf(HerokuApiError)
@@ -281,7 +313,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
   it('includeDelinquency false issues no delinquency request and returns no delinquency key', async () => {
     const {requests} = stubFetch(baseRoutes())
 
-    const result = await sdk().platform.experimentalFeature.list(undefined, {includeDelinquency: false})
+    const result = await sdk().platform.experimentalFeature.list({includeDelinquency: false})
 
     expect(describeRequests(requests)).not.toContain('GET /account/delinquency')
     expect(Object.keys(result)).not.toContain('delinquency')
@@ -292,7 +324,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
     const controller = new AbortController()
     controller.abort()
 
-    await expect(sdk().platform.experimentalFeature.list(undefined, {signal: controller.signal}))
+    await expect(sdk().platform.experimentalFeature.list({signal: controller.signal}))
       .rejects.toBe(controller.signal.reason)
     expect(fetchSpy).not.toHaveBeenCalled()
   })
@@ -309,7 +341,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
       },
     })
 
-    const error = await sdk().platform.experimentalFeature.list(undefined, {includeDelinquency: true, signal: controller.signal})
+    const error = await sdk().platform.experimentalFeature.list({includeDelinquency: true, signal: controller.signal})
       .catch((error_: unknown) => error_)
 
     expect(error).toBe(reason)
@@ -324,7 +356,7 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
       'GET /apps/my-app/features': {body: emptyApp, status: 200},
     })
 
-    const result = await sdk().platform.experimentalFeature.list('my-app')
+    const result = await sdk().platform.experimentalFeature.list({appIdentity: 'my-app'})
 
     expect(result).toEqual({appFeatures: [], currentUser: account, userFeatures: []})
     expect(emptyUser).toEqual([])

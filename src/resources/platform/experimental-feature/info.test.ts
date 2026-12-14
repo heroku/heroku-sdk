@@ -35,7 +35,7 @@ describe('infoFeature', () => {
     const appInfo = vi.fn<AppInfo>()
     const {ctx} = buildCtx(accountInfo, appInfo)
 
-    await expect(infoFeature(ctx, 'spaces-beta', 'my-app')).resolves.toEqual({feature, scope: 'account'})
+    await expect(infoFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({feature, scope: 'account'})
     expect(accountInfo).toHaveBeenCalledExactlyOnceWith('spaces-beta')
     expect(appInfo).not.toHaveBeenCalled()
   })
@@ -48,7 +48,7 @@ describe('infoFeature', () => {
     const appInfo = vi.fn<AppInfo>(async () => appFeature)
     const {ctx} = buildCtx(accountInfo, appInfo)
 
-    await expect(infoFeature(ctx, 'spaces-beta', 'my-app')).resolves.toEqual({feature: appFeature, scope: 'app'})
+    await expect(infoFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({feature: appFeature, scope: 'app'})
     expect(accountInfo).toHaveBeenCalledOnce()
     expect(appInfo).toHaveBeenCalledOnce()
   })

@@ -37,14 +37,14 @@ export type {
  * Public five-method shape: list, info, enable, disable, resolve.
  */
 export const experimentalFeatureExtensions = extendResource('platform', 'experimentalFeature', ctx => ({
-  disable: (feature: string, app?: string, options?: UpdateFeatureOptions): Promise<FeatureMutationResult> =>
-    disableFeature(ctx, feature, app, options),
-  enable: (feature: string, app?: string, options?: UpdateFeatureOptions): Promise<FeatureMutationResult> =>
-    enableFeature(ctx, feature, app, options),
-  info: (feature: string, app?: string, options?: InfoFeatureOptions): Promise<ResolvedFeature> =>
-    infoFeature(ctx, feature, app, options),
-  list: (app?: string, options?: ListFeaturesOptions): Promise<ListFeaturesResult> =>
-    listFeatures(ctx, app, options),
-  resolve: (feature: string, app?: string, options?: ResolveFeatureOptions): Promise<ResolvedFeature> =>
-    resolveFeature(ctx, feature, app, options),
+  disable: (feature: string, options?: UpdateFeatureOptions): Promise<FeatureMutationResult> =>
+    disableFeature(ctx, feature, options),
+  enable: (feature: string, options?: UpdateFeatureOptions): Promise<FeatureMutationResult> =>
+    enableFeature(ctx, feature, options),
+  info: (feature: string, options?: InfoFeatureOptions): Promise<ResolvedFeature> =>
+    infoFeature(ctx, feature, options),
+  list: (options?: ListFeaturesOptions): Promise<ListFeaturesResult> =>
+    listFeatures(ctx, options),
+  resolve: (feature: string, options?: ResolveFeatureOptions): Promise<ResolvedFeature> =>
+    resolveFeature(ctx, feature, options),
 }))

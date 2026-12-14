@@ -17,12 +17,16 @@ export type ResolvedFeature
     | {feature: AppFeature; scope: 'app'}
 
 export type ResolveFeatureOptions = {
+  /** App whose app-scoped feature is consulted after an account miss. Omit or leave empty for account-only lookup. */
+  appIdentity?: string
   signal?: AbortSignal
 }
 
 export type InfoFeatureOptions = ResolveFeatureOptions
 
 export type ListFeaturesOptions = {
+  /** App whose app-scoped features are listed alongside the account features. Omit or leave empty for account-only. */
+  appIdentity?: string
   /**
    * Include `delinquency` in the result. The account is then read through the `getWithDelinquency` composite,
    * which issues the account and delinquency reads concurrently. Off by default, which issues no delinquency request.

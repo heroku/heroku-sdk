@@ -46,7 +46,7 @@ describe('enableFeature', () => {
       accountInfo, accountUpdate, appInfo: vi.fn<AppInfo>(), appUpdate,
     })
 
-    await expect(enableFeature(ctx, 'spaces-beta', 'my-app')).resolves.toEqual({
+    await expect(enableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({
       feature: accountFeature,
       scope: 'account',
     })
@@ -66,7 +66,7 @@ describe('enableFeature', () => {
       accountInfo, accountUpdate, appInfo, appUpdate,
     })
 
-    await expect(enableFeature(ctx, 'spaces-beta', 'my-app')).resolves.toEqual({
+    await expect(enableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({
       feature: appFeature,
       scope: 'app',
     })
@@ -106,7 +106,7 @@ describe('enableFeature', () => {
       appUpdate,
     })
 
-    const error = await enableFeature(ctx, 'spaces-beta', 'my-app').catch((error_: unknown) => error_)
+    const error = await enableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).toBeInstanceOf(FeatureNotFoundError)
     expect(accountUpdate).not.toHaveBeenCalled()
