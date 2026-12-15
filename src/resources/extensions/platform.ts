@@ -80,6 +80,24 @@ export {
   type WaitForReleaseProgress,
   type WaitForReleaseResult,
 } from '../platform/dyno/index.js'
+export {
+  type BeforeExperimentalFeatureMutation,
+  disableExperimentalFeature,
+  enableExperimentalFeature,
+  experimentalFeatureExtensions,
+  type ExperimentalFeatureMutationResult,
+  ExperimentalFeatureNotFoundError,
+  type ExperimentalFeatureScope,
+  infoExperimentalFeature,
+  type InfoExperimentalFeatureOptions,
+  listExperimentalFeatures,
+  type ListExperimentalFeaturesOptions,
+  type ListExperimentalFeaturesResult,
+  type ResolvedExperimentalFeature,
+  resolveExperimentalFeature,
+  type ResolveExperimentalFeatureOptions,
+  type UpdateExperimentalFeatureOptions,
+} from '../platform/experimental-feature/index.js'
 export {keyExtensions, type KeyOptions} from '../platform/key/index.js'
 export {
   type AttachmentAttachedEvent,
