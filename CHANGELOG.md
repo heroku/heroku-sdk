@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.3](https://github.com/heroku/heroku-sdk/compare/sdk-v0.17.2...sdk-v0.17.3) (2026-12-15)
+
+
+### Features
+
+* add experimental feature resource extensions ([#234](https://github.com/heroku/heroku-sdk/issues/234)) ([39e351f](https://github.com/heroku/heroku-sdk/commit/39e351fee04ebff3a143ec1599bdf89837ade4ed))
+
 ## [0.17.2](https://github.com/heroku/heroku-sdk/compare/sdk-v0.17.1...sdk-v0.17.2) (2026-12-10)
 
 
