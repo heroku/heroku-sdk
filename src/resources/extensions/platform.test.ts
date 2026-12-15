@@ -89,8 +89,8 @@ describe('platform extensions barrel', () => {
   })
 
   it('exports experimental-feature resolve and info functions', () => {
-    expect(typeof barrel.resolveFeature).toBe('function')
-    expect(typeof barrel.infoFeature).toBe('function')
+    expect(typeof barrel.resolveExperimentalFeature).toBe('function')
+    expect(typeof barrel.infoExperimentalFeature).toBe('function')
   })
 
   it('exports membership option types', () => {

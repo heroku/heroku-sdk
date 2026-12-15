@@ -1,10 +1,11 @@
 import type {ResourceCtx} from '../../../core/extend-resource.js'
-import type {ListFeaturesOptions, ListFeaturesResult} from './types.js'
+import type {ListExperimentalFeaturesOptions, ListExperimentalFeaturesResult} from './types.js'
 
 import {combineSignals, withSignal} from '../../../core/with-signal.js'
 import {getAccountWithDelinquency} from '../account.js'
+import {assertFeatureIdentity} from './identity.js'
 
-export type ListFeaturesCtx = Pick<ResourceCtx, 'operationSignal' | 'platform'>
+export type ListExperimentalFeaturesCtx = Pick<ResourceCtx, 'operationSignal' | 'platform'>
 
 /**
  * List the experimental features for the account, and for `app` when one is supplied. The account read, the
@@ -15,13 +16,14 @@ export type ListFeaturesCtx = Pick<ResourceCtx, 'operationSignal' | 'platform'>
  * the `getWithDelinquency` composite, which issues the account and delinquency reads concurrently. A delinquency
  * failure soft-fails to null; an account failure or a cancellation rejects.
  *
- * An empty `app` is treated as absent, as in `resolveFeature`.
+ * An empty `app` is treated as absent, as in `resolveExperimentalFeature`.
  */
-export async function listFeatures(
-  ctx: ListFeaturesCtx,
-  options: ListFeaturesOptions = {},
-): Promise<ListFeaturesResult> {
+export async function listExperimentalFeatures(
+  ctx: ListExperimentalFeaturesCtx,
+  options: ListExperimentalFeaturesOptions = {},
+): Promise<ListExperimentalFeaturesResult> {
   const app = options.appIdentity
+  if (app) assertFeatureIdentity(app, 'App identity')
   const signal = combineSignals(ctx.operationSignal, options.signal)
   signal?.throwIfAborted()
 
@@ -36,7 +38,7 @@ export async function listFeatures(
   signal?.throwIfAborted()
 
   const raw = options.raw === true
-  const result: ListFeaturesResult = {
+  const result: ListExperimentalFeaturesResult = {
     currentUser: accountRead.account,
     userFeatures: presentFeatures(userFeatures, raw),
   }
@@ -53,5 +55,5 @@ function presentFeatures<T extends {name: string; state: string}>(features: T[],
   if (raw) return features
   return features
     .filter(feature => feature.state !== 'general')
-    .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'en'))
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'))
 }

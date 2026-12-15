@@ -1,17 +1,17 @@
-import type {FeatureResolverCtx, InfoFeatureOptions, ResolvedFeature} from './types.js'
+import type {FeatureResolverCtx, InfoExperimentalFeatureOptions, ResolvedExperimentalFeature} from './types.js'
 
-import {resolveFeature} from './resolve.js'
+import {resolveExperimentalFeature} from './resolve.js'
 
 /**
  * Describe one experimental feature, account-first with an optional app fallback. Reuses the
- * resolved feature from `resolveFeature`, so it issues exactly one successful feature GET.
+ * resolved feature from `resolveExperimentalFeature`, so it issues exactly one successful feature GET.
  *
- * @throws `FeatureNotFoundError` when no account or app feature matches.
+ * @throws `ExperimentalFeatureNotFoundError` when no account or app feature matches.
  */
-export async function infoFeature(
+export async function infoExperimentalFeature(
   ctx: FeatureResolverCtx,
   feature: string,
-  options: InfoFeatureOptions = {},
-): Promise<ResolvedFeature> {
-  return resolveFeature(ctx, feature, options)
+  options: InfoExperimentalFeatureOptions = {},
+): Promise<ResolvedExperimentalFeature> {
+  return resolveExperimentalFeature(ctx, feature, options)
 }

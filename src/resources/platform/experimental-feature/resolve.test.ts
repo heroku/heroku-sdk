@@ -7,8 +7,8 @@ import {
 
 import type {FeatureResolverCtx, FeatureResolverPlatform} from './types.js'
 
-import {FeatureNotFoundError} from './errors.js'
-import {resolveFeature} from './resolve.js'
+import {ExperimentalFeatureNotFoundError} from './errors.js'
+import {resolveExperimentalFeature} from './resolve.js'
 
 type AccountInfo = FeatureResolverPlatform['accountFeature']['info']
 type AppInfo = FeatureResolverPlatform['appFeature']['info']
@@ -84,13 +84,13 @@ function serverError(): HerokuApiError {
 const accountFeature = {enabled: true, name: 'spaces-beta'} as AccountFeature
 const appFeature = {enabled: false, name: 'spaces-beta'} as AppFeature
 
-describe('resolveFeature', () => {
+describe('resolveExperimentalFeature', () => {
   it('returns the account feature on an account hit and does not read the app', async () => {
     const accountInfo = vi.fn<AccountInfo>(async () => accountFeature)
     const appInfo = vi.fn<AppInfo>()
     const {ctx} = buildCtx({accountInfo, appInfo})
 
-    await expect(resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({
+    await expect(resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({
       feature: accountFeature,
       scope: 'account',
     })
@@ -103,7 +103,7 @@ describe('resolveFeature', () => {
     const appInfo = vi.fn<AppInfo>(async () => appFeature)
     const {ctx} = buildCtx({accountInfo, appInfo})
 
-    await expect(resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({
+    await expect(resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({
       feature: appFeature,
       scope: 'app',
     })
@@ -111,7 +111,7 @@ describe('resolveFeature', () => {
     expect(appInfo).toHaveBeenCalledExactlyOnceWith('my-app', 'spaces-beta')
   })
 
-  it('throws FeatureNotFoundError on an account 404 with no app, without reading an app', async () => {
+  it('throws ExperimentalFeatureNotFoundError on an account 404 with no app, without reading an app', async () => {
     const accountError = notFound('account feature not found')
     const accountInfo = vi.fn<AccountInfo>(async () => {
       throw accountError;
@@ -119,17 +119,17 @@ describe('resolveFeature', () => {
     const appInfo = vi.fn<AppInfo>()
     const {ctx} = buildCtx({accountInfo, appInfo})
 
-    const error = await resolveFeature(ctx, 'spaces-beta').catch((error_: unknown) => error_)
+    const error = await resolveExperimentalFeature(ctx, 'spaces-beta').catch((error_: unknown) => error_)
 
-    expect(error).toBeInstanceOf(FeatureNotFoundError)
-    if (!(error instanceof FeatureNotFoundError)) throw new TypeError('expected FeatureNotFoundError')
+    expect(error).toBeInstanceOf(ExperimentalFeatureNotFoundError)
+    if (!(error instanceof ExperimentalFeatureNotFoundError)) throw new TypeError('expected ExperimentalFeatureNotFoundError')
     expect(error.message).toBe('account feature not found')
     expect(error.cause).toBe(accountError)
     expect(error.statusCode).toBe(404)
     expect(appInfo).not.toHaveBeenCalled()
   })
 
-  it('keeps the bare 404 without a resource property falling through to FeatureNotFoundError', async () => {
+  it('keeps the bare 404 without a resource property falling through to ExperimentalFeatureNotFoundError', async () => {
     const bareAppError = {message: 'app feature not found', statusCode: 404}
     const {ctx} = buildCtx({
       accountInfo: vi.fn<AccountInfo>(async () => notFoundReject('account feature not found')),
@@ -138,14 +138,14 @@ describe('resolveFeature', () => {
       }),
     })
 
-    const error = await resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
+    const error = await resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
-    expect(error).toBeInstanceOf(FeatureNotFoundError)
-    if (!(error instanceof FeatureNotFoundError)) throw new TypeError('expected FeatureNotFoundError')
+    expect(error).toBeInstanceOf(ExperimentalFeatureNotFoundError)
+    if (!(error instanceof ExperimentalFeatureNotFoundError)) throw new TypeError('expected ExperimentalFeatureNotFoundError')
     expect(error.cause).toBe(bareAppError)
   })
 
-  it('treats an empty-string app as absent: account 404 throws FeatureNotFoundError with no app GET', async () => {
+  it('treats an empty-string app as absent: account 404 throws ExperimentalFeatureNotFoundError with no app GET', async () => {
     const accountError = notFound('account feature not found')
     const accountInfo = vi.fn<AccountInfo>(async () => {
       throw accountError;
@@ -153,15 +153,15 @@ describe('resolveFeature', () => {
     const appInfo = vi.fn<AppInfo>()
     const {ctx} = buildCtx({accountInfo, appInfo})
 
-    const error = await resolveFeature(ctx, 'spaces-beta', {appIdentity: ''}).catch((error_: unknown) => error_)
+    const error = await resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: ''}).catch((error_: unknown) => error_)
 
-    expect(error).toBeInstanceOf(FeatureNotFoundError)
-    if (!(error instanceof FeatureNotFoundError)) throw new TypeError('expected FeatureNotFoundError')
+    expect(error).toBeInstanceOf(ExperimentalFeatureNotFoundError)
+    if (!(error instanceof ExperimentalFeatureNotFoundError)) throw new TypeError('expected ExperimentalFeatureNotFoundError')
     expect(error.cause).toBe(accountError)
     expect(appInfo).not.toHaveBeenCalled()
   })
 
-  it('throws FeatureNotFoundError carrying the app 404 cause when both lookups 404', async () => {
+  it('throws ExperimentalFeatureNotFoundError carrying the app 404 cause when both lookups 404', async () => {
     const accountError = notFound('account feature not found')
     const appError = notFound('app feature not found')
     const {ctx} = buildCtx({
@@ -173,10 +173,10 @@ describe('resolveFeature', () => {
       }),
     })
 
-    const error = await resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
+    const error = await resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
-    expect(error).toBeInstanceOf(FeatureNotFoundError)
-    if (!(error instanceof FeatureNotFoundError)) throw new TypeError('expected FeatureNotFoundError')
+    expect(error).toBeInstanceOf(ExperimentalFeatureNotFoundError)
+    if (!(error instanceof ExperimentalFeatureNotFoundError)) throw new TypeError('expected ExperimentalFeatureNotFoundError')
     expect(error.message).toBe('app feature not found')
     expect(error.cause).toBe(appError)
   })
@@ -190,13 +190,13 @@ describe('resolveFeature', () => {
       }),
     })
 
-    const error = await resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
+    const error = await resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).toBe(appError)
-    expect(error).not.toBeInstanceOf(FeatureNotFoundError)
+    expect(error).not.toBeInstanceOf(ExperimentalFeatureNotFoundError)
   })
 
-  it('still yields FeatureNotFoundError when the app 404 names resource feature', async () => {
+  it('still yields ExperimentalFeatureNotFoundError when the app 404 names resource feature', async () => {
     const appError = notFound('app feature not found', 'feature')
     const {ctx} = buildCtx({
       accountInfo: vi.fn<AccountInfo>(async () => notFoundReject('account feature not found')),
@@ -205,10 +205,10 @@ describe('resolveFeature', () => {
       }),
     })
 
-    const error = await resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
+    const error = await resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
-    expect(error).toBeInstanceOf(FeatureNotFoundError)
-    if (!(error instanceof FeatureNotFoundError)) throw new TypeError('expected FeatureNotFoundError')
+    expect(error).toBeInstanceOf(ExperimentalFeatureNotFoundError)
+    if (!(error instanceof ExperimentalFeatureNotFoundError)) throw new TypeError('expected ExperimentalFeatureNotFoundError')
     expect(error.cause).toBe(appError)
     expect(error.body.resource).toBe('feature')
   })
@@ -223,10 +223,10 @@ describe('resolveFeature', () => {
       appInfo,
     })
 
-    const error = await resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
+    const error = await resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).toBe(boom)
-    expect(error).not.toBeInstanceOf(FeatureNotFoundError)
+    expect(error).not.toBeInstanceOf(ExperimentalFeatureNotFoundError)
     expect(appInfo).not.toHaveBeenCalled()
   })
 
@@ -239,10 +239,10 @@ describe('resolveFeature', () => {
       }),
     })
 
-    const error = await resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
+    const error = await resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).toBe(boom)
-    expect(error).not.toBeInstanceOf(FeatureNotFoundError)
+    expect(error).not.toBeInstanceOf(ExperimentalFeatureNotFoundError)
   })
 
   it('rejects with the signal reason when the signal is already aborted, without calling any route', async () => {
@@ -252,7 +252,7 @@ describe('resolveFeature', () => {
     const appInfo = vi.fn<AppInfo>()
     const {ctx} = buildCtx({accountInfo, appInfo})
 
-    await expect(resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', signal: controller.signal}))
+    await expect(resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', signal: controller.signal}))
       .rejects.toBe(controller.signal.reason)
     expect(accountInfo).not.toHaveBeenCalled()
     expect(appInfo).not.toHaveBeenCalled()
@@ -264,7 +264,7 @@ describe('resolveFeature', () => {
     const accountInfo = vi.fn<AccountInfo>()
     const {ctx} = buildCtx({accountInfo, operationSignal: controller.signal})
 
-    await expect(resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).rejects.toBe(controller.signal.reason)
+    await expect(resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).rejects.toBe(controller.signal.reason)
     expect(accountInfo).not.toHaveBeenCalled()
   })
 
@@ -274,7 +274,7 @@ describe('resolveFeature', () => {
     const fake = fakePlatform({appInfo}, true)
     const ctx: FeatureResolverCtx = {platform: fake.platform}
 
-    const pending = resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', signal: controller.signal})
+    const pending = resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', signal: controller.signal})
     // Abort only once the account GET has started on the bound client, so it is genuinely in flight.
     await vi.waitFor(() => expect(fake.started.count).toBe(1))
     controller.abort()
@@ -295,7 +295,7 @@ describe('resolveFeature', () => {
     })
     const {ctx} = buildCtx({accountInfo, appInfo})
 
-    await expect(resolveFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', signal: controller.signal}))
+    await expect(resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', signal: controller.signal}))
       .rejects.toBe(controller.signal.reason)
     expect(accountInfo).toHaveBeenCalledOnce()
     expect(appInfo).not.toHaveBeenCalled()
@@ -305,20 +305,20 @@ describe('resolveFeature', () => {
     const controller = new AbortController()
     const {ctx, withOptions} = buildCtx({accountInfo: vi.fn<AccountInfo>(async () => accountFeature)})
 
-    await resolveFeature(ctx, 'spaces-beta', {signal: controller.signal})
+    await resolveExperimentalFeature(ctx, 'spaces-beta', {signal: controller.signal})
 
     expect(withOptions).toHaveBeenCalledExactlyOnceWith({signal: controller.signal})
   })
 })
 
-describe('resolveFeature identity guard', () => {
+describe('resolveExperimentalFeature identity guard', () => {
   it.each(['', '   ', '.', '..'])('rejects feature name %j before any platform call', async feature => {
     const accountInfo = vi.fn<AccountInfo>()
     const appInfo = vi.fn<AppInfo>()
     const withOptions = vi.fn<FeatureResolverPlatform['withOptions']>()
     const {ctx} = buildCtx({accountInfo, appInfo})
 
-    await expect(resolveFeature(ctx, feature)).rejects.toThrow('Feature name must not be empty or dot-only')
+    await expect(resolveExperimentalFeature(ctx, feature)).rejects.toThrow('Feature name must not be empty or dot-only')
     expect(accountInfo).not.toHaveBeenCalled()
     expect(appInfo).not.toHaveBeenCalled()
     expect(withOptions).not.toHaveBeenCalled()
@@ -329,7 +329,7 @@ describe('resolveFeature identity guard', () => {
     const appInfo = vi.fn<AppInfo>()
     const {ctx} = buildCtx({accountInfo, appInfo})
 
-    await expect(resolveFeature(ctx, feature, {appIdentity: 'my-app'})).rejects.toThrow('Feature name must not be empty or dot-only')
+    await expect(resolveExperimentalFeature(ctx, feature, {appIdentity: 'my-app'})).rejects.toThrow('Feature name must not be empty or dot-only')
     expect(accountInfo).not.toHaveBeenCalled()
     expect(appInfo).not.toHaveBeenCalled()
   })
@@ -339,7 +339,7 @@ describe('resolveFeature identity guard', () => {
     const appInfo = vi.fn<AppInfo>()
     const {ctx} = buildCtx({accountInfo, appInfo})
 
-    await expect(resolveFeature(ctx, 'spaces-beta', {appIdentity: app})).rejects.toThrow('App identity must not be empty or dot-only')
+    await expect(resolveExperimentalFeature(ctx, 'spaces-beta', {appIdentity: app})).rejects.toThrow('App identity must not be empty or dot-only')
     expect(accountInfo).not.toHaveBeenCalled()
     expect(appInfo).not.toHaveBeenCalled()
   })

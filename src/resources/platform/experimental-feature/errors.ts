@@ -2,7 +2,7 @@
  * Thrown when neither the account nor (if supplied) the app has a feature by that identity.
  * `cause` is the last API error that produced the miss, and `message` keeps the server message.
  */
-export class FeatureNotFoundError extends Error {
+export class ExperimentalFeatureNotFoundError extends Error {
   public readonly id = 'not_found'
   public readonly resource: string
   public readonly statusCode = 404
@@ -13,7 +13,7 @@ export class FeatureNotFoundError extends Error {
     options?: {cause?: unknown; resource?: string},
   ) {
     super(message, options)
-    this.name = 'FeatureNotFoundError'
+    this.name = 'ExperimentalFeatureNotFoundError'
     this.resource = options?.resource ?? 'feature'
   }
 

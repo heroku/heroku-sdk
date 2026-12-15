@@ -7,8 +7,8 @@ import {
 
 import type {FeatureResolverPlatform} from './types.js'
 
-import {FeatureNotFoundError} from './errors.js'
-import {infoFeature} from './info.js'
+import {ExperimentalFeatureNotFoundError} from './errors.js'
+import {infoExperimentalFeature} from './info.js'
 
 type AccountInfo = FeatureResolverPlatform['accountFeature']['info']
 type AppInfo = FeatureResolverPlatform['appFeature']['info']
@@ -28,14 +28,14 @@ function notFound(message: string): NotFoundError {
   return new NotFoundError(new Response(null, {status: 404}), {id: 'not_found', message, resource: 'feature'})
 }
 
-describe('infoFeature', () => {
+describe('infoExperimentalFeature', () => {
   it('issues exactly one successful feature GET on an account hit', async () => {
     const feature = {enabled: true, name: 'spaces-beta'} as AccountFeature
     const accountInfo = vi.fn<AccountInfo>(async () => feature)
     const appInfo = vi.fn<AppInfo>()
     const {ctx} = buildCtx(accountInfo, appInfo)
 
-    await expect(infoFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({feature, scope: 'account'})
+    await expect(infoExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({feature, scope: 'account'})
     expect(accountInfo).toHaveBeenCalledExactlyOnceWith('spaces-beta')
     expect(appInfo).not.toHaveBeenCalled()
   })
@@ -48,16 +48,16 @@ describe('infoFeature', () => {
     const appInfo = vi.fn<AppInfo>(async () => appFeature)
     const {ctx} = buildCtx(accountInfo, appInfo)
 
-    await expect(infoFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({feature: appFeature, scope: 'app'})
+    await expect(infoExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({feature: appFeature, scope: 'app'})
     expect(accountInfo).toHaveBeenCalledOnce()
     expect(appInfo).toHaveBeenCalledOnce()
   })
 
-  it('surfaces FeatureNotFoundError from the shared resolver on a terminal miss', async () => {
+  it('surfaces ExperimentalFeatureNotFoundError from the shared resolver on a terminal miss', async () => {
     const {ctx} = buildCtx(vi.fn<AccountInfo>(async () => {
       throw notFound('account feature not found');
     }))
 
-    await expect(infoFeature(ctx, 'spaces-beta')).rejects.toBeInstanceOf(FeatureNotFoundError)
+    await expect(infoExperimentalFeature(ctx, 'spaces-beta')).rejects.toBeInstanceOf(ExperimentalFeatureNotFoundError)
   })
 })

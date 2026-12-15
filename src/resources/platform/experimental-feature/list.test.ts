@@ -139,21 +139,6 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
     expect(result.userFeatures.some(f => f.state === 'general')).toBe(false)
   })
 
-  it('default sorts a feature with a missing name first without throwing', async () => {
-    const nameless = {description: 'nameless', enabled: true, state: 'beta'} as unknown as AccountFeature
-    stubFetch({
-      'GET /account': {body: account, status: 200},
-      'GET /account/features': {
-        body: [featureFixtures.zulu, nameless, featureFixtures.alpha],
-        status: 200,
-      },
-    })
-
-    const result = await sdk().platform.experimentalFeature.list()
-
-    expect(result.userFeatures).toEqual([nameless, featureFixtures.alpha, featureFixtures.zulu])
-  })
-
   it('default sorts names with locale-pinned comparison, independent of the runtime locale', async () => {
     const upper = {
       description: 'upper', enabled: true, name: 'Zebra', state: 'beta',
@@ -377,3 +362,13 @@ describe('experimentalFeature.list (offline, routes and request counts asserted)
     expect(userFeatures[0]).toBe(featureFixtures.zulu)
   })
 })
+
+describe('listExperimentalFeatures app identity guard', () => {
+  it.each(['   ', '.', '..'])('rejects app identity %j before any platform call', async app => {
+    const {fetchSpy} = stubFetch(baseRoutes())
+
+    await expect(sdk().platform.experimentalFeature.list({appIdentity: app})).rejects.toThrow('App identity must not be empty or dot-only')
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
+

@@ -10,21 +10,21 @@ import type {
 import type {RoutesClientExtras} from '../../../core/create-client.js'
 import type {ResourceCtx} from '../../../core/extend-resource.js'
 
-export type FeatureScope = 'account' | 'app'
+export type ExperimentalFeatureScope = 'account' | 'app'
 
-export type ResolvedFeature
+export type ResolvedExperimentalFeature
   = | {feature: AccountFeature; scope: 'account'}
     | {feature: AppFeature; scope: 'app'}
 
-export type ResolveFeatureOptions = {
+export type ResolveExperimentalFeatureOptions = {
   /** App whose app-scoped feature is consulted after an account miss. Omit or leave empty for account-only lookup. */
   appIdentity?: string
   signal?: AbortSignal
 }
 
-export type InfoFeatureOptions = ResolveFeatureOptions
+export type InfoExperimentalFeatureOptions = ResolveExperimentalFeatureOptions
 
-export type ListFeaturesOptions = {
+export type ListExperimentalFeaturesOptions = {
   /** App whose app-scoped features are listed alongside the account features. Omit or leave empty for account-only. */
   appIdentity?: string
   /**
@@ -44,7 +44,7 @@ export type ListFeaturesOptions = {
  * The list envelope. `appFeatures` is present only when an app was supplied. `delinquency` is present only
  * when `includeDelinquency` was set, and it is `null` when that lookup soft-failed.
  */
-export type ListFeaturesResult = {
+export type ListExperimentalFeaturesResult = {
   appFeatures?: AppFeature[]
   currentUser: Account
   delinquency?: AccountDelinquency | null
@@ -66,17 +66,17 @@ export type FeatureResolverCtx = Pick<ResourceCtx, 'operationSignal'> & {platfor
  * Optional awaited hook that runs after the feature is resolved and before its PATCH is dispatched.
  * A rejection, or an abort during the await, prevents the mutation entirely.
  */
-export type BeforeFeatureMutation = (resolved: ResolvedFeature) => Promise<void> | void
+export type BeforeExperimentalFeatureMutation = (resolved: ResolvedExperimentalFeature) => Promise<void> | void
 
-export type UpdateFeatureOptions = ResolveFeatureOptions & {
-  beforeMutation?: BeforeFeatureMutation
+export type UpdateExperimentalFeatureOptions = ResolveExperimentalFeatureOptions & {
+  beforeMutation?: BeforeExperimentalFeatureMutation
 }
 
 /**
  * Mutation result envelope. `feature` is `undefined` when the API answers with an empty 200 or 204,
  * since that response carries no body and no readback is issued.
  */
-export type FeatureMutationResult
+export type ExperimentalFeatureMutationResult
   = | {feature: AccountFeature | undefined; scope: 'account'}
     | {feature: AppFeature | undefined; scope: 'app'}
 

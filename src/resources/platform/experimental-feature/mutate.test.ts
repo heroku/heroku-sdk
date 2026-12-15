@@ -7,9 +7,9 @@ import {
 
 import type {FeatureMutatorCtx, FeatureMutatorPlatform} from './types.js'
 
-import {disableFeature} from './disable.js'
-import {enableFeature} from './enable.js'
-import {FeatureNotFoundError} from './errors.js'
+import {disableExperimentalFeature} from './disable.js'
+import {enableExperimentalFeature} from './enable.js'
+import {ExperimentalFeatureNotFoundError} from './errors.js'
 
 type AccountInfo = FeatureMutatorPlatform['accountFeature']['info']
 type AccountUpdate = FeatureMutatorPlatform['accountFeature']['update']
@@ -97,7 +97,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       accountInfo, accountUpdate, appInfo, appUpdate,
     })
 
-    await enableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})
+    await enableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})
 
     expect(accountUpdate).toHaveBeenCalledExactlyOnceWith('spaces-beta', {enabled: true})
     expect(appInfo).not.toHaveBeenCalled()
@@ -116,10 +116,10 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       appUpdate,
     })
 
-    const error = await disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
+    const error = await disableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).toBe(patchError)
-    expect(error).not.toBeInstanceOf(FeatureNotFoundError)
+    expect(error).not.toBeInstanceOf(ExperimentalFeatureNotFoundError)
     expect(accountUpdate).toHaveBeenCalledOnce()
     expect(appUpdate).not.toHaveBeenCalled()
   })
@@ -137,10 +137,10 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       appUpdate,
     })
 
-    const error = await enableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
+    const error = await enableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).toBe(patchError)
-    expect(error).not.toBeInstanceOf(FeatureNotFoundError)
+    expect(error).not.toBeInstanceOf(ExperimentalFeatureNotFoundError)
     expect(appUpdate).toHaveBeenCalledExactlyOnceWith('my-app', 'spaces-beta', {enabled: true})
     expect(accountUpdate).not.toHaveBeenCalled()
   })
@@ -155,10 +155,10 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       accountUpdate,
     })
 
-    const error = await disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
+    const error = await disableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
     expect(error).toBe(boom)
-    expect(error).not.toBeInstanceOf(FeatureNotFoundError)
+    expect(error).not.toBeInstanceOf(ExperimentalFeatureNotFoundError)
     expect(accountUpdate).not.toHaveBeenCalled()
   })
 
@@ -168,7 +168,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       accountInfo: vi.fn<AccountInfo>(async () => accountFeature),
     })
 
-    await enableFeature(ctx, 'spaces-beta', {signal: controller.signal})
+    await enableExperimentalFeature(ctx, 'spaces-beta', {signal: controller.signal})
 
     expect(withOptions).toHaveBeenCalledWith({signal: controller.signal})
     expect(accountUpdateSignal()).toBe(controller.signal)
@@ -181,7 +181,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       appInfo: vi.fn<AppInfo>(async () => appFeature),
     })
 
-    await enableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', signal: controller.signal})
+    await enableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', signal: controller.signal})
 
     expect(appUpdateSignal()).toBe(controller.signal)
   })
@@ -193,7 +193,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
     const accountUpdate = vi.fn<AccountUpdate>()
     const {ctx} = buildCtx({accountInfo, accountUpdate})
 
-    await expect(enableFeature(ctx, 'spaces-beta', {signal: controller.signal}))
+    await expect(enableExperimentalFeature(ctx, 'spaces-beta', {signal: controller.signal}))
       .rejects.toBe(controller.signal.reason)
     expect(accountInfo).not.toHaveBeenCalled()
     expect(accountUpdate).not.toHaveBeenCalled()
@@ -205,7 +205,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
     const accountUpdate = vi.fn<AccountUpdate>()
     const {ctx} = buildCtx({accountUpdate, operationSignal: controller.signal})
 
-    await expect(disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).rejects.toBe(controller.signal.reason)
+    await expect(disableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).rejects.toBe(controller.signal.reason)
     expect(accountUpdate).not.toHaveBeenCalled()
   })
 
@@ -220,7 +220,7 @@ describe('setFeatureEnabled via enable/disable (shared behavior)', () => {
       accountUpdate,
     })
 
-    await expect(enableFeature(ctx, 'spaces-beta', {signal: controller.signal}))
+    await expect(enableExperimentalFeature(ctx, 'spaces-beta', {signal: controller.signal}))
       .rejects.toBe(controller.signal.reason)
     expect(accountUpdate).not.toHaveBeenCalled()
   })
@@ -241,7 +241,7 @@ describe('beforeMutation ordering and cancellation', () => {
       accountUpdate,
     })
 
-    await enableFeature(ctx, 'spaces-beta', {beforeMutation})
+    await enableExperimentalFeature(ctx, 'spaces-beta', {beforeMutation})
 
     expect(beforeMutation).toHaveBeenCalledExactlyOnceWith({feature: accountFeature, scope: 'account'})
     expect(calls).toEqual(['before', 'patch'])
@@ -265,7 +265,7 @@ describe('beforeMutation ordering and cancellation', () => {
       appUpdate,
     })
 
-    await disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', beforeMutation})
+    await disableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app', beforeMutation})
 
     expect(beforeMutation).toHaveBeenCalledExactlyOnceWith({feature: appFeature, scope: 'app'})
     expect(calls).toEqual(['before', 'patch'])
@@ -280,7 +280,7 @@ describe('beforeMutation ordering and cancellation', () => {
       accountUpdate,
     })
 
-    await expect(enableFeature(ctx, 'spaces-beta', {
+    await expect(enableExperimentalFeature(ctx, 'spaces-beta', {
       async beforeMutation() {
         throw prepError;
       },
@@ -298,7 +298,7 @@ describe('beforeMutation ordering and cancellation', () => {
 
     // The reason only exists once abort() runs inside the hook, so capture it there.
     let abortReason: unknown
-    const error = await disableFeature(ctx, 'spaces-beta', {
+    const error = await disableExperimentalFeature(ctx, 'spaces-beta', {
       async beforeMutation() {
         controller.abort()
         abortReason = controller.signal.reason
@@ -319,7 +319,7 @@ describe('beforeMutation ordering and cancellation', () => {
     const accountUpdate = vi.fn<AccountUpdate>()
     const {ctx} = buildCtx({accountInfo, accountUpdate})
 
-    await expect(enableFeature(ctx, 'spaces-beta', {beforeMutation, signal: controller.signal}))
+    await expect(enableExperimentalFeature(ctx, 'spaces-beta', {beforeMutation, signal: controller.signal}))
       .rejects.toBe(controller.signal.reason)
     expect(beforeMutation).not.toHaveBeenCalled()
     expect(accountInfo).not.toHaveBeenCalled()
@@ -338,7 +338,7 @@ describe('feature identity guard before any platform call', () => {
       accountInfo, accountUpdate, appInfo, appUpdate,
     })
 
-    await expect(enableFeature(ctx, feature)).rejects.toThrow('Feature name must not be empty or dot-only')
+    await expect(enableExperimentalFeature(ctx, feature)).rejects.toThrow('Feature name must not be empty or dot-only')
     expect(accountInfo).not.toHaveBeenCalled()
     expect(accountUpdate).not.toHaveBeenCalled()
     expect(appInfo).not.toHaveBeenCalled()
@@ -355,7 +355,7 @@ describe('feature identity guard before any platform call', () => {
       accountInfo, accountUpdate, appInfo, appUpdate,
     })
 
-    await expect(disableFeature(ctx, feature, {appIdentity: 'my-app'})).rejects.toThrow('Feature name must not be empty or dot-only')
+    await expect(disableExperimentalFeature(ctx, feature, {appIdentity: 'my-app'})).rejects.toThrow('Feature name must not be empty or dot-only')
     expect(accountInfo).not.toHaveBeenCalled()
     expect(accountUpdate).not.toHaveBeenCalled()
     expect(appInfo).not.toHaveBeenCalled()
@@ -368,7 +368,7 @@ describe('feature identity guard before any platform call', () => {
     const appUpdate = vi.fn<AppUpdate>()
     const {ctx} = buildCtx({accountInfo, appInfo, appUpdate})
 
-    await expect(enableFeature(ctx, 'spaces-beta', {appIdentity: '..'})).rejects.toThrow('App identity must not be empty or dot-only')
+    await expect(enableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: '..'})).rejects.toThrow('App identity must not be empty or dot-only')
     expect(appInfo).not.toHaveBeenCalled()
     expect(appUpdate).not.toHaveBeenCalled()
   })

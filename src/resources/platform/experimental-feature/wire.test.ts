@@ -3,7 +3,7 @@ import {
 } from 'vitest'
 
 import {HerokuSDK} from '../../../core/heroku-sdk.js'
-import {FeatureNotFoundError} from './errors.js'
+import {ExperimentalFeatureNotFoundError} from './errors.js'
 import {experimentalFeatureExtensions} from './index.js'
 
 // Undici routes through a proxy dispatcher (bypassing the global fetch stub) when any of these is set.
@@ -137,7 +137,7 @@ describe('experimental-feature mutations over the wire (offline, routes and bodi
 
     const error = await sdk().platform.experimentalFeature.disable('spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
-    expect(error).not.toBeInstanceOf(FeatureNotFoundError)
+    expect(error).not.toBeInstanceOf(ExperimentalFeatureNotFoundError)
     expect(requests.map(r => `${r.method} ${r.path}`)).toEqual([
       'GET /account/features/spaces-beta',
       'PATCH /account/features/spaces-beta',

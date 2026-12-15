@@ -1,16 +1,16 @@
-import type {FeatureMutationResult, FeatureMutatorCtx, UpdateFeatureOptions} from './types.js'
+import type {ExperimentalFeatureMutationResult, FeatureMutatorCtx, UpdateExperimentalFeatureOptions} from './types.js'
 
 import {setFeatureEnabled} from './mutate.js'
 
 /**
  * Disable one experimental feature, account-first with an optional app fallback.
  *
- * @throws `FeatureNotFoundError` when no account or app feature matches.
+ * @throws `ExperimentalFeatureNotFoundError` when no account or app feature matches.
  */
-export async function disableFeature(
+export async function disableExperimentalFeature(
   ctx: FeatureMutatorCtx,
   feature: string,
-  options: UpdateFeatureOptions = {},
-): Promise<FeatureMutationResult> {
+  options: UpdateExperimentalFeatureOptions = {},
+): Promise<ExperimentalFeatureMutationResult> {
   return setFeatureEnabled(ctx, false, feature, options)
 }

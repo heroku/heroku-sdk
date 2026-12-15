@@ -7,8 +7,8 @@ import {
 
 import type {FeatureMutatorCtx, FeatureMutatorPlatform} from './types.js'
 
-import {disableFeature} from './disable.js'
-import {FeatureNotFoundError} from './errors.js'
+import {disableExperimentalFeature} from './disable.js'
+import {ExperimentalFeatureNotFoundError} from './errors.js'
 
 type AccountInfo = FeatureMutatorPlatform['accountFeature']['info']
 type AccountUpdate = FeatureMutatorPlatform['accountFeature']['update']
@@ -37,7 +37,7 @@ function buildCtx(stubs: {
   return {platform: client}
 }
 
-describe('disableFeature', () => {
+describe('disableExperimentalFeature', () => {
   it('PATCHes the account route with {enabled: false} on an account hit', async () => {
     const accountInfo = vi.fn<AccountInfo>(async () => ({enabled: true, name: 'spaces-beta'} as AccountFeature))
     const accountUpdate = vi.fn<AccountUpdate>(async () => accountFeature)
@@ -46,7 +46,7 @@ describe('disableFeature', () => {
       accountInfo, accountUpdate, appInfo: vi.fn<AppInfo>(), appUpdate,
     })
 
-    await expect(disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({
+    await expect(disableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({
       feature: accountFeature,
       scope: 'account',
     })
@@ -66,7 +66,7 @@ describe('disableFeature', () => {
       accountInfo, accountUpdate, appInfo, appUpdate,
     })
 
-    await expect(disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({
+    await expect(disableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'})).resolves.toEqual({
       feature: appFeature,
       scope: 'app',
     })
@@ -75,7 +75,7 @@ describe('disableFeature', () => {
     expect(accountUpdate).not.toHaveBeenCalled()
   })
 
-  it('throws FeatureNotFoundError and sends no PATCH when the account 404s with no app', async () => {
+  it('throws ExperimentalFeatureNotFoundError and sends no PATCH when the account 404s with no app', async () => {
     const accountUpdate = vi.fn<AccountUpdate>()
     const appUpdate = vi.fn<AppUpdate>()
     const ctx = buildCtx({
@@ -87,12 +87,12 @@ describe('disableFeature', () => {
       appUpdate,
     })
 
-    await expect(disableFeature(ctx, 'spaces-beta')).rejects.toBeInstanceOf(FeatureNotFoundError)
+    await expect(disableExperimentalFeature(ctx, 'spaces-beta')).rejects.toBeInstanceOf(ExperimentalFeatureNotFoundError)
     expect(accountUpdate).not.toHaveBeenCalled()
     expect(appUpdate).not.toHaveBeenCalled()
   })
 
-  it('throws FeatureNotFoundError and sends no PATCH when both the account and app lookups 404', async () => {
+  it('throws ExperimentalFeatureNotFoundError and sends no PATCH when both the account and app lookups 404', async () => {
     const accountUpdate = vi.fn<AccountUpdate>()
     const appUpdate = vi.fn<AppUpdate>()
     const ctx = buildCtx({
@@ -106,9 +106,9 @@ describe('disableFeature', () => {
       appUpdate,
     })
 
-    const error = await disableFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
+    const error = await disableExperimentalFeature(ctx, 'spaces-beta', {appIdentity: 'my-app'}).catch((error_: unknown) => error_)
 
-    expect(error).toBeInstanceOf(FeatureNotFoundError)
+    expect(error).toBeInstanceOf(ExperimentalFeatureNotFoundError)
     expect(accountUpdate).not.toHaveBeenCalled()
     expect(appUpdate).not.toHaveBeenCalled()
   })

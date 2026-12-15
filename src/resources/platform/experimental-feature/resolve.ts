@@ -1,27 +1,27 @@
-import type {FeatureResolverCtx, ResolvedFeature, ResolveFeatureOptions} from './types.js'
+import type {FeatureResolverCtx, ResolvedExperimentalFeature, ResolveExperimentalFeatureOptions} from './types.js'
 
 import {combineSignals, withSignal} from '../../../core/with-signal.js'
-import {FeatureNotFoundError} from './errors.js'
+import {ExperimentalFeatureNotFoundError} from './errors.js'
 import {assertFeatureIdentity} from './identity.js'
 
 /**
  * Resolve an experimental feature account-first. The account feature is read first. Only when
  * that read 404s and an `app` is supplied is the app feature read. A 404 from the app read with
  * `resource: 'feature'` (or no resource), or an account 404 with no `app`, is a terminal miss and throws
- * `FeatureNotFoundError`. A 404 from the app read naming another resource, such as `app`, means the app
+ * `ExperimentalFeatureNotFoundError`. A 404 from the app read naming another resource, such as `app`, means the app
  * itself is missing and propagates unchanged.
  *
  * Any other error, including cancellation, propagates unchanged and never triggers the
  * fallback or becomes a not-found error.
  *
- * @throws `FeatureNotFoundError` when no account or app feature matches.
+ * @throws `ExperimentalFeatureNotFoundError` when no account or app feature matches.
  * @throws `Error` when the feature name or app identity is empty, whitespace-only, or dot-only.
  */
-export async function resolveFeature(
+export async function resolveExperimentalFeature(
   ctx: FeatureResolverCtx,
   feature: string,
-  options: ResolveFeatureOptions = {},
-): Promise<ResolvedFeature> {
+  options: ResolveExperimentalFeatureOptions = {},
+): Promise<ResolvedExperimentalFeature> {
   assertFeatureIdentity(feature, 'Feature name')
   // Empty-string app is treated as absent: there is no app to fall back to.
   const app = options.appIdentity
@@ -41,7 +41,7 @@ export async function resolveFeature(
 
   // Empty-string app is treated as absent: there is no app to fall back to.
   if (!app) {
-    throw new FeatureNotFoundError(feature, messageOf(accountError), {cause: accountError, resource: 'feature'})
+    throw new ExperimentalFeatureNotFoundError(feature, messageOf(accountError), {cause: accountError, resource: 'feature'})
   }
 
   // Cancellation may arrive while the account GET is in flight or its 404 is being handled.
@@ -58,7 +58,7 @@ export async function resolveFeature(
     appError = error
   }
 
-  throw new FeatureNotFoundError(feature, messageOf(appError), {cause: appError, resource: 'feature'})
+  throw new ExperimentalFeatureNotFoundError(feature, messageOf(appError), {cause: appError, resource: 'feature'})
 }
 
 function isNotFound(error: unknown): boolean {

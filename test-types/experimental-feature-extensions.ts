@@ -1,10 +1,10 @@
 /* eslint-disable no-void */
 import type {
-  BeforeFeatureMutation,
-  FeatureMutationResult,
-  ListFeaturesOptions,
-  ListFeaturesResult,
-  UpdateFeatureOptions,
+  BeforeExperimentalFeatureMutation,
+  ExperimentalFeatureMutationResult,
+  ListExperimentalFeaturesOptions,
+  ListExperimentalFeaturesResult,
+  UpdateExperimentalFeatureOptions,
 } from '@heroku/sdk/extensions/platform'
 import type {
   AccountDelinquency, AccountFeature, AccountFeatureUpdateOpts, AppFeature, AppFeatureUpdateOpts,
@@ -13,10 +13,10 @@ import type {
 import {HerokuSDK} from '@heroku/sdk'
 import * as platformExtensions from '@heroku/sdk/extensions/platform'
 import {
-  disableFeature,
-  enableFeature,
+  disableExperimentalFeature,
+  enableExperimentalFeature,
   experimentalFeatureExtensions,
-  listFeatures,
+  listExperimentalFeatures,
 } from '@heroku/sdk/extensions/platform'
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false
@@ -41,38 +41,38 @@ void expectType<Equal<Parameters<PlatformClient['appFeature']['update']>, [appId
 void expectType<Equal<ReturnType<PlatformClient['accountFeature']['update']>, Promise<AccountFeature>>>()
 void expectType<Equal<ReturnType<PlatformClient['appFeature']['update']>, Promise<AppFeature>>>()
 
-// Consumer-visible enable/disable arity and result: (feature, options?) -> FeatureMutationResult; app is options.appIdentity.
-void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['enable']>, [feature: string, options?: UpdateFeatureOptions]>>()
-void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['disable']>, [feature: string, options?: UpdateFeatureOptions]>>()
-void expectType<Equal<ReturnType<PlatformClient['experimentalFeature']['enable']>, Promise<FeatureMutationResult>>>()
-void expectType<Equal<ReturnType<PlatformClient['experimentalFeature']['disable']>, Promise<FeatureMutationResult>>>()
+// Consumer-visible enable/disable arity and result: (feature, options?) -> ExperimentalFeatureMutationResult; app is options.appIdentity.
+void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['enable']>, [feature: string, options?: UpdateExperimentalFeatureOptions]>>()
+void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['disable']>, [feature: string, options?: UpdateExperimentalFeatureOptions]>>()
+void expectType<Equal<ReturnType<PlatformClient['experimentalFeature']['enable']>, Promise<ExperimentalFeatureMutationResult>>>()
+void expectType<Equal<ReturnType<PlatformClient['experimentalFeature']['disable']>, Promise<ExperimentalFeatureMutationResult>>>()
 
 // beforeMutation is an optional awaited hook over the resolved feature, and it accepts a sync or async body.
-const beforeMutation: BeforeFeatureMutation = async resolved => {
+const beforeMutation: BeforeExperimentalFeatureMutation = async resolved => {
   void resolved.scope
 }
 
-void expectType<Extends<UpdateFeatureOptions['beforeMutation'], BeforeFeatureMutation | undefined>>()
+void expectType<Extends<UpdateExperimentalFeatureOptions['beforeMutation'], BeforeExperimentalFeatureMutation | undefined>>()
 void beforeMutation
 
 // Standalone enable/disable exports take (ctx, feature, options?); app is options.appIdentity.
-void expectType<Equal<Parameters<typeof enableFeature>[2], undefined | UpdateFeatureOptions>>()
-void expectType<Equal<Parameters<typeof disableFeature>[2], undefined | UpdateFeatureOptions>>()
+void expectType<Equal<Parameters<typeof enableExperimentalFeature>[2], undefined | UpdateExperimentalFeatureOptions>>()
+void expectType<Equal<Parameters<typeof disableExperimentalFeature>[2], undefined | UpdateExperimentalFeatureOptions>>()
 
 // The extension and its typed not-found error are exported from the public barrel path.
 void experimentalFeatureExtensions
 void platformExtensions.experimentalFeatureExtensions
 
-// Consumer-visible list arity and result: (options?) -> ListFeaturesResult. `appIdentity`, `raw`, and `includeDelinquency` are opt-in.
-void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['list']>, [options?: ListFeaturesOptions]>>()
-void expectType<Equal<ReturnType<PlatformClient['experimentalFeature']['list']>, Promise<ListFeaturesResult>>>()
-void expectType<Extends<{includeDelinquency: true; raw: true;}, ListFeaturesOptions>>()
-void expectType<Equal<ListFeaturesOptions['raw'], boolean | undefined>>()
-void expectType<Equal<ListFeaturesOptions['includeDelinquency'], boolean | undefined>>()
-void expectType<Equal<ListFeaturesResult['delinquency'], AccountDelinquency | null | undefined>>()
-void expectType<Equal<ListFeaturesResult['appFeatures'], AppFeature[] | undefined>>()
-void expectType<Equal<ListFeaturesResult['userFeatures'], AccountFeature[]>>()
+// Consumer-visible list arity and result: (options?) -> ListExperimentalFeaturesResult. `appIdentity`, `raw`, and `includeDelinquency` are opt-in.
+void expectType<Equal<Parameters<PlatformClient['experimentalFeature']['list']>, [options?: ListExperimentalFeaturesOptions]>>()
+void expectType<Equal<ReturnType<PlatformClient['experimentalFeature']['list']>, Promise<ListExperimentalFeaturesResult>>>()
+void expectType<Extends<{includeDelinquency: true; raw: true;}, ListExperimentalFeaturesOptions>>()
+void expectType<Equal<ListExperimentalFeaturesOptions['raw'], boolean | undefined>>()
+void expectType<Equal<ListExperimentalFeaturesOptions['includeDelinquency'], boolean | undefined>>()
+void expectType<Equal<ListExperimentalFeaturesResult['delinquency'], AccountDelinquency | null | undefined>>()
+void expectType<Equal<ListExperimentalFeaturesResult['appFeatures'], AppFeature[] | undefined>>()
+void expectType<Equal<ListExperimentalFeaturesResult['userFeatures'], AccountFeature[]>>()
 
 // Standalone list export takes (ctx, options?), matching the public method's options-only shape.
-void expectType<Equal<Parameters<typeof listFeatures>[1], ListFeaturesOptions | undefined>>()
-void listFeatures
+void expectType<Equal<Parameters<typeof listExperimentalFeatures>[1], ListExperimentalFeaturesOptions | undefined>>()
+void listExperimentalFeatures
