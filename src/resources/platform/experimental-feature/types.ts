@@ -9,6 +9,7 @@ import type {
 
 import type {RoutesClientExtras} from '../../../core/create-client.js'
 import type {ResourceCtx} from '../../../core/extend-resource.js'
+import type {AccountWithDelinquency} from '../account.js'
 
 export type ExperimentalFeatureScope = 'account' | 'app'
 
@@ -66,10 +67,19 @@ export type FeatureResolverCtx = Pick<ResourceCtx, 'operationSignal'> & {platfor
  * Optional awaited hook that runs after the feature is resolved and before its PATCH is dispatched.
  * A rejection, or an abort during the await, prevents the mutation entirely.
  */
-export type BeforeExperimentalFeatureMutation = (resolved: ResolvedExperimentalFeature) => Promise<void> | void
+export type BeforeExperimentalFeatureMutation = (
+  resolved: ResolvedExperimentalFeature,
+  account?: AccountWithDelinquency,
+) => Promise<void> | void
 
 export type UpdateExperimentalFeatureOptions = ResolveExperimentalFeatureOptions & {
   beforeMutation?: BeforeExperimentalFeatureMutation
+  /**
+   * Read the account and its delinquency status before `beforeMutation` and pass them as its second argument.
+   * Off by default, so callers that do not need the account issue no extra request. Has no effect without
+   * `beforeMutation`. A failed account read rejects before the PATCH, like any other hook-prep failure.
+   */
+  includeAccount?: boolean
 }
 
 /**
@@ -95,4 +105,9 @@ export interface FeatureMutatorPlatform extends RoutesClientExtras<FeatureMutato
   }
 }
 
-export type FeatureMutatorCtx = Pick<ResourceCtx, 'operationSignal'> & {platform: FeatureMutatorPlatform}
+/**
+ * The mutation context. Typed as the full platform client, not the narrow mutator surface, so the optional
+ * `includeAccount` read can reuse `getAccountWithDelinquency`. The feature routes are still used through
+ * `FeatureMutatorPlatform`.
+ */
+export type FeatureMutatorCtx = Pick<ResourceCtx, 'operationSignal' | 'platform'>
