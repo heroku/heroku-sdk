@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.4](https://github.com/heroku/heroku-sdk/compare/sdk-v0.17.3...sdk-v0.17.4) (2026-12-16)
+
+
+### Features
+
+* add includeAccount option to experimental feature mutations ([#236](https://github.com/heroku/heroku-sdk/issues/236)) ([e201842](https://github.com/heroku/heroku-sdk/commit/e201842bf8c5ba1b068a27a2cc8ab9b4ce33f4fa))
+
 ## [0.17.3](https://github.com/heroku/heroku-sdk/compare/sdk-v0.17.2...sdk-v0.17.3) (2026-12-15)
 
 
