@@ -6,13 +6,15 @@ import type {
 } from './types.js'
 
 import {combineSignals, withSignal} from '../../../core/with-signal.js'
+import {getAccountWithDelinquency} from '../account.js'
 import {assertFeatureIdentity} from './identity.js'
 import {resolveExperimentalFeature} from './resolve.js'
 
 /**
  * Set one experimental feature enabled or disabled. Resolves the scope account-first, awaits the optional
- * `beforeMutation` hook, then dispatches exactly one PATCH to the resolved scope. A PATCH failure, including
- * a 404, propagates unchanged and never triggers a fallback to the other scope.
+ * `beforeMutation` hook, then dispatches exactly one PATCH to the resolved scope. When `includeAccount` is set,
+ * the account and delinquency are read first and passed to the hook. A PATCH failure, including a 404,
+ * propagates unchanged and never triggers a fallback to the other scope.
  *
  * @throws `ExperimentalFeatureNotFoundError` when no account or app feature matches during resolution.
  * @throws `Error` when the feature name or app identity is empty, whitespace-only, or dot-only.
@@ -32,8 +34,15 @@ export async function setFeatureEnabled(
   const resolved = await resolveExperimentalFeature(ctx, feature, {appIdentity: app, signal})
   signal?.throwIfAborted()
 
-  await options.beforeMutation?.(resolved)
-  signal?.throwIfAborted()
+  if (options.beforeMutation) {
+    const account = options.includeAccount
+      ? await getAccountWithDelinquency(ctx, signal ? {signal} : {})
+      : undefined
+    signal?.throwIfAborted()
+    // Pass the account only when it was read, so existing one-argument hooks see the same call shape.
+    await (account ? options.beforeMutation(resolved, account) : options.beforeMutation(resolved))
+    signal?.throwIfAborted()
+  }
 
   const platform = withSignal<FeatureMutatorPlatform>(ctx.platform, signal)
   if (resolved.scope === 'account') {

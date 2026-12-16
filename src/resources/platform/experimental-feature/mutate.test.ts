@@ -1,4 +1,6 @@
-import type {AccountFeature, AppFeature} from '@heroku/types/3.sdk'
+import type {
+  Account, AccountDelinquency, AccountFeature, AppFeature,
+} from '@heroku/types/3.sdk'
 
 import {HerokuApiError, NotFoundError} from '@heroku/heroku-fetch'
 import {
@@ -18,9 +20,11 @@ type AppUpdate = FeatureMutatorPlatform['appFeature']['update']
 
 type Stubs = {
   accountInfo?: Mock<AccountInfo>
+  accountRead?: Mock<() => Promise<Account>>
   accountUpdate?: Mock<AccountUpdate>
   appInfo?: Mock<AppInfo>
   appUpdate?: Mock<AppUpdate>
+  delinquencyRead?: Mock<() => Promise<AccountDelinquency | null>>
   operationSignal?: AbortSignal
 }
 
@@ -42,6 +46,11 @@ function buildCtx(stubs: Stubs = {}) {
   const appInfo = stubs.appInfo ?? vi.fn<AppInfo>(async () => notFoundReject('app feature not found'))
   const appUpdate = stubs.appUpdate ?? vi.fn<AppUpdate>(async () => appFeature)
   const withOptions = vi.fn<FeatureMutatorPlatform['withOptions']>()
+  // Account reads are only issued with `includeAccount`. Unstubbed reads reject, so an unexpected read fails loudly.
+  const accountRead = stubs.accountRead ?? vi.fn(async () => {
+    throw new Error('unexpected account read');
+  })
+  const delinquencyRead = stubs.delinquencyRead ?? vi.fn(async () => null)
 
   // The signal bound onto the client that issued each PATCH, recorded at call time. Undefined means the PATCH ran
   // on an unbound client.
@@ -70,19 +79,26 @@ function buildCtx(stubs: Stubs = {}) {
         return build(options.signal)
       },
     }
-    return client
+    // Every client, including the signal-bound ones `withOptions` returns, carries the account routes.
+    return Object.assign(client, {
+      account: {info: accountRead},
+      accountDelinquency: {info: delinquencyRead},
+    })
   }
 
   const platform = build()
-  const ctx: FeatureMutatorCtx = {operationSignal: stubs.operationSignal, platform}
+  // The mutator context is the full platform. Feature and account routes both come from `build()`.
+  const ctx = {operationSignal: stubs.operationSignal, platform} as unknown as FeatureMutatorCtx
   return {
     accountInfo,
+    accountRead,
     accountUpdate,
     accountUpdateSignal: () => accountUpdateSignal,
     appInfo,
     appUpdate,
     appUpdateSignal: () => appUpdateSignal,
     ctx,
+    delinquencyRead,
     withOptions,
   }
 }
@@ -270,6 +286,101 @@ describe('beforeMutation ordering and cancellation', () => {
     expect(beforeMutation).toHaveBeenCalledExactlyOnceWith({feature: appFeature, scope: 'app'})
     expect(calls).toEqual(['before', 'patch'])
     expect(appUpdate).toHaveBeenCalledExactlyOnceWith('my-app', 'spaces-beta', {enabled: false})
+  })
+
+  it('reads the account and passes it to beforeMutation when includeAccount is set, before the PATCH', async () => {
+    const calls: string[] = []
+    const account = {email: 'gandalf@heroku.com'} as Account
+    // eslint-disable-next-line camelcase -- platform delinquency wire field
+    const delinquency = {scheduled_suspension_time: '2026-12-20T00:00:00Z'} as AccountDelinquency
+    const accountRead = vi.fn(async () => {
+      calls.push('account')
+      return account
+    })
+    const delinquencyRead = vi.fn(async () => {
+      calls.push('delinquency')
+      return delinquency
+    })
+    const accountUpdate = vi.fn<AccountUpdate>(async () => {
+      calls.push('patch')
+      return accountFeature
+    })
+    const beforeMutation = vi.fn<(resolved: {scope: 'account' | 'app'}, account?: unknown) => void>(() => {
+      calls.push('before')
+    })
+    const {ctx} = buildCtx({
+      accountInfo: vi.fn<AccountInfo>(async () => accountFeature),
+      accountRead,
+      accountUpdate,
+      delinquencyRead,
+    })
+
+    await enableExperimentalFeature(ctx, 'spaces-beta', {beforeMutation, includeAccount: true})
+
+    expect(beforeMutation).toHaveBeenCalledExactlyOnceWith({feature: accountFeature, scope: 'account'}, {account, delinquency})
+    expect(calls.indexOf('before')).toBeLessThan(calls.indexOf('patch'))
+    expect(calls.filter(c => c === 'patch')).toHaveLength(1)
+    expect(accountUpdate).toHaveBeenCalledExactlyOnceWith('spaces-beta', {enabled: true})
+  })
+
+  it('does not read the account when includeAccount is not set, and passes the one-argument call shape', async () => {
+    const accountRead = vi.fn(async () => ({email: 'x@example.com'}) as Account)
+    const delinquencyRead = vi.fn(async () => null)
+    const beforeMutation = vi.fn<(resolved: {scope: 'account' | 'app'}) => void>()
+    const {ctx} = buildCtx({
+      accountInfo: vi.fn<AccountInfo>(async () => accountFeature),
+      accountRead,
+      delinquencyRead,
+    })
+
+    await enableExperimentalFeature(ctx, 'spaces-beta', {beforeMutation})
+
+    expect(accountRead).not.toHaveBeenCalled()
+    expect(delinquencyRead).not.toHaveBeenCalled()
+    expect(beforeMutation).toHaveBeenCalledExactlyOnceWith({feature: accountFeature, scope: 'account'})
+  })
+
+  it('a failed account read rejects before beforeMutation and the PATCH', async () => {
+    const readError = new Error('account read failed')
+    const beforeMutation = vi.fn<(resolved: {scope: 'account' | 'app'}, account?: unknown) => void>()
+    const accountUpdate = vi.fn<AccountUpdate>()
+    const {ctx} = buildCtx({
+      accountInfo: vi.fn<AccountInfo>(async () => accountFeature),
+      accountRead: vi.fn(async () => {
+        throw readError;
+      }),
+      accountUpdate,
+    })
+
+    await expect(enableExperimentalFeature(ctx, 'spaces-beta', {beforeMutation, includeAccount: true}))
+      .rejects.toBe(readError)
+    expect(beforeMutation).not.toHaveBeenCalled()
+    expect(accountUpdate).not.toHaveBeenCalled()
+  })
+
+  it('an abort during the account read prevents beforeMutation and the PATCH', async () => {
+    const controller = new AbortController()
+    const beforeMutation = vi.fn<(resolved: {scope: 'account' | 'app'}, account?: unknown) => void>()
+    const accountUpdate = vi.fn<AccountUpdate>()
+    const {ctx} = buildCtx({
+      accountInfo: vi.fn<AccountInfo>(async () => accountFeature),
+      accountRead: vi.fn(async () => {
+        controller.abort()
+        await Promise.resolve()
+        return {email: 'x@example.com'} as Account
+      }),
+      accountUpdate,
+    })
+
+    const error = await enableExperimentalFeature(ctx, 'spaces-beta', {
+      beforeMutation,
+      includeAccount: true,
+      signal: controller.signal,
+    }).catch((error_: unknown) => error_)
+
+    expect(error).toBe(controller.signal.reason)
+    expect(beforeMutation).not.toHaveBeenCalled()
+    expect(accountUpdate).not.toHaveBeenCalled()
   })
 
   it('a rejecting beforeMutation prevents the PATCH and its rejection propagates', async () => {
