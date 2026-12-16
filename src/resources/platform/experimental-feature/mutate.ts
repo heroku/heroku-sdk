@@ -31,13 +31,19 @@ export async function setFeatureEnabled(
   const signal = combineSignals(ctx.operationSignal, options.signal)
   signal?.throwIfAborted()
 
+  // Start the account read alongside feature resolution so account-scoped calls keep the pre-SDK round trips. Its
+  // rejection is handled here, so a failed resolution does not leave it unhandled; it is only awaited when the
+  // hook needs it and the feature resolved.
+  const accountRead = options.beforeMutation && options.includeAccount
+    ? getAccountWithDelinquency(ctx, signal ? {signal} : {})
+    : undefined
+  accountRead?.catch(() => {})
+
   const resolved = await resolveExperimentalFeature(ctx, feature, {appIdentity: app, signal})
   signal?.throwIfAborted()
 
   if (options.beforeMutation) {
-    const account = options.includeAccount
-      ? await getAccountWithDelinquency(ctx, signal ? {signal} : {})
-      : undefined
+    const account = accountRead ? await accountRead : undefined
     signal?.throwIfAborted()
     // Pass the account only when it was read, so existing one-argument hooks see the same call shape.
     await (account ? options.beforeMutation(resolved, account) : options.beforeMutation(resolved))
