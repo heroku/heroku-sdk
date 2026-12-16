@@ -34,7 +34,8 @@ function buildCtx(stubs: {
     withHeaders: () => client,
     withOptions: () => client,
   }
-  return {platform: client}
+  // Feature-route stub only: these tests never reach the includeAccount read, so the account routes are absent.
+  return {platform: client as unknown as FeatureMutatorCtx['platform']}
 }
 
 describe('enableExperimentalFeature', () => {
