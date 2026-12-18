@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.5](https://github.com/heroku/heroku-sdk/compare/sdk-v0.17.4...sdk-v0.17.5) (2026-12-18)
+
+
+### Dependencies
+
+* bump semver ([#238](https://github.com/heroku/heroku-sdk/issues/238)) ([5ff5ef9](https://github.com/heroku/heroku-sdk/commit/5ff5ef930b431b20842b7066a2d9eac4224c4fe1))
+
 ## [0.17.4](https://github.com/heroku/heroku-sdk/compare/sdk-v0.17.3...sdk-v0.17.4) (2026-12-16)
 
 
